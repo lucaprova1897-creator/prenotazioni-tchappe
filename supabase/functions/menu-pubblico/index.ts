@@ -2,7 +2,8 @@
 // La legge la pagina pubblica del QR code (lou-tchappe.netlify.app).
 // Restituisce SOLO i piatti del giorno confermati dallo chef, con le
 // traduzioni, e i pulsanti "Menù sul QR code" (menu completo, Capodanno…)
-// visibili oggi ("speciale" = ha delle date, va in evidenza). Nessun dato personale, nessuna chiave nella pagina:
+// visibili oggi ("speciale" = ha delle date, va in evidenza; "incorpora" =
+// versione Canva da mostrare dentro la pagina). Nessun dato personale, nessuna chiave nella pagina:
 // chiunque può leggere, nessuno può scrivere.
 //
 // GET  ?data=AAAA-MM-GG  (facoltativo, di default oggi in Italia)
@@ -52,10 +53,42 @@ function linkSicuro(v: unknown) {
   }
 }
 
+// Link corti di Canva (canva.link/…): si segue il rimando una volta e si
+// ricorda finché la funzione resta accesa.
+const corti = new Map<string, string>();
+async function espandiCanva(link: string) {
+  try {
+    const u = new URL(link);
+    if (u.hostname !== "canva.link") return link;
+    if (corti.has(link)) return corti.get(link)!;
+    const r = await fetch(link, { redirect: "manual" });
+    const dove = r.headers.get("location") || "";
+    await r.body?.cancel();
+    const pieno = linkSicuro(dove) || link;
+    corti.set(link, pieno);
+    return pieno;
+  } catch {
+    return link;
+  }
+}
+
+// Link di visualizzazione Canva → versione da incorporare nella pagina
+// (il cliente resta su lou-tchappe.netlify.app). "" se non è un design Canva.
+function incorporaCanva(link: string) {
+  try {
+    const u = new URL(link);
+    const m = u.pathname.match(/^\/design\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)\/view\/?$/);
+    if (!/(^|\.)canva\.com$/.test(u.hostname) || !m) return "";
+    return `https://www.canva.com/design/${m[1]}/${m[2]}/view?embed`;
+  } catch {
+    return "";
+  }
+}
+
 // Pulsanti "Menù sul QR code": accesi, dentro le date (se ci sono), con un link https
-function menuDelGiorno(lista: unknown, data: string) {
+async function menuDelGiorno(lista: unknown, data: string) {
   if (!Array.isArray(lista)) return [];
-  return lista
+  const scelti = lista
     .filter((l: Record<string, unknown>) => l && l.active !== false)
     .filter((l: Record<string, unknown>) => !isoOk(l.startDate) || data >= (l.startDate as string))
     .filter((l: Record<string, unknown>) => !isoOk(l.endDate) || data <= (l.endDate as string))
@@ -64,9 +97,15 @@ function menuDelGiorno(lista: unknown, data: string) {
       link: linkSicuro(l.url),
       // con le date è un menu "a tempo" (Capodanno…): la pagina lo mette in evidenza
       speciale: isoOk(l.startDate) || isoOk(l.endDate),
+      incorpora: "",
     }))
     .filter((l) => l.titolo.it && l.link)
     .slice(0, 12);
+  for (const m of scelti) {
+    m.link = await espandiCanva(m.link);
+    m.incorpora = incorporaCanva(m.link);
+  }
+  return scelti;
 }
 
 Deno.serve(async (req) => {
@@ -94,7 +133,7 @@ Deno.serve(async (req) => {
         };
       })
       .sort((a, b) => ORDINE.indexOf(a.categoria) - ORDINE.indexOf(b.categoria));
-    const menu = menuDelGiorno(zt._menuLinks, data);
+    const menu = await menuDelGiorno(zt._menuLinks, data);
     return new Response(JSON.stringify({ data, piatti, menu }), {
       headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "public, max-age=60" },
     });
