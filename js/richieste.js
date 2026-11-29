@@ -27,7 +27,7 @@ const Richieste = {
     if (this._loading) return this._loading;
     if (!force && Date.now() - this._lastFetch < 20000) { this.render(); return Promise.resolve(); }
     const da = new Date(Date.now() - this.GIORNI_STORICO * 24 * 3600 * 1000).toISOString();
-    const sel = 'id,created_at,nome,telefono,email,giorno,servizio,persone,seggioloni,allergie,navetta,note,lingua,stato,ora,risposta,deciso_da,deciso_il,prenotazione_id';
+    const sel = 'id,created_at,nome,telefono,email,giorno,servizio,persone,seggioloni,allergie,consenso_allergie,navetta,note,lingua,stato,ora,risposta,deciso_da,deciso_il,prenotazione_id';
     this._loading = fetch(this.URL + '?select=' + sel + '&or=(stato.eq.nuova,deciso_il.gte.' + encodeURIComponent(da) + ')&order=created_at.asc')
       .then(res => res.ok ? res.json() : null)
       .then(rows => { if (rows) { this._list = rows; this._lastFetch = Date.now(); } })
@@ -94,6 +94,7 @@ const Richieste = {
             '<button type="button" class="wr-btn wr-ok" data-act="accetta">Accetta</button>' +
             '<button type="button" class="wr-btn wr-ko" data-act="rifiuta">Rifiuta</button>' +
           '</div>' +
+          '<button type="button" class="wr-del" data-act="elimina">🗑 Elimina richiesta</button>' +
         '</article>';
       });
     }
@@ -110,6 +111,7 @@ const Richieste = {
             '<a class="wr-btn wr-tel" href="tel:' + esc(tel(r)) + '">📞 Chiama</a>' +
             '<a class="wr-btn wr-wa" target="_blank" rel="noopener" href="' + esc(this.whatsappLink(r)) + '">WhatsApp</a>' +
           '</div>' +
+          '<button type="button" class="wr-del" data-act="elimina">🗑 Elimina dalla lista</button>' +
         '</article>';
       });
     }
@@ -118,7 +120,9 @@ const Richieste = {
       btn.addEventListener('click', () => {
         const r = this._list.find(x => x.id === btn.closest('.wr-card').dataset.id);
         if (!r) return;
-        if (btn.dataset.act === 'accetta') this.accept(r); else this.reject(r);
+        if (btn.dataset.act === 'accetta') this.accept(r);
+        else if (btn.dataset.act === 'rifiuta') this.reject(r);
+        else this.remove(r);
       });
     });
   },
@@ -129,6 +133,8 @@ const Richieste = {
     UI.openNewForm({
       name: r.nome, phone: r.telefono, people: r.persone, date: r.giorno, service: r.servizio, time: r.ora || undefined,
       intolerances: r.allergie || '', highchairs: r.seggioloni || 0,
+      // consenso dato dal cliente sul sito: il pop-up non si ripete
+      allergyConsent: r.allergie && r.consenso_allergie ? { at: r.consenso_allergie, by: 'Cliente dal sito' } : null,
       notes: note, webRequest: r, formTitle: 'Richiesta dal sito · ' + r.nome,
     });
   },
@@ -176,6 +182,28 @@ const Richieste = {
     } catch (e) {
       UI.toast('Non salvato: controlla la connessione e riprova', 'warning');
       return null;
+    } finally {
+      UI.showSyncIndicator && UI.showSyncIndicator(false);
+    }
+  },
+
+  /* -------------------------------- Elimina -------------------------------- */
+  // Toglie la richiesta dalla lista (e dal database). Una prenotazione già
+  // creata con "Accetta" resta: si elimina solo la richiesta.
+  async remove(r) {
+    const domanda = r.stato === 'nuova'
+      ? 'Eliminare la richiesta di ' + r.nome + ' senza rispondere?\n\nIl cliente non riceverà nessuna risposta: se serve, chiamalo o scrivigli prima.'
+      : 'Togliere dalla lista la richiesta di ' + r.nome + '?' + (r.stato === 'accettata' ? '\n\nLa prenotazione creata resta com\'è.' : '');
+    if (!confirm(domanda)) return;
+    UI.showSyncIndicator && UI.showSyncIndicator(true);
+    try {
+      const res = await fetch(this.URL + '?id=eq.' + r.id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      this._list = this._list.filter(x => x.id !== r.id);
+      this.render();
+      UI.toast('Richiesta eliminata');
+    } catch (e) {
+      UI.toast('Non eliminata: controlla la connessione e riprova', 'warning');
     } finally {
       UI.showSyncIndicator && UI.showSyncIndicator(false);
     }

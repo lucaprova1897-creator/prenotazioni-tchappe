@@ -1847,3 +1847,4 @@ select.text-input {
 .wr-empty { display: grid; gap: 6px; text-align: center; padding: 34px 20px; color: var(--color-ink-soft, #6e625a); }
 .wr-empty strong { color: var(--color-ink, #241a16); font-size: 16px; }
 .wr-allergy { font-size: 14px; font-weight: 700; padding: 8px 10px; border-radius: 10px; background: #fdecea; color: #a12a1d; white-space: pre-line; }
+.wr-del { justify-self: center; margin-top: 2px; min-height: 40px; padding: 0 12px; border: 0; background: none; color: var(--color-ink-soft, #6e625a); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }

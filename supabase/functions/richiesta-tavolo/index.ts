@@ -1,7 +1,7 @@
 // Edge Function "richiesta-tavolo" — Lou Tchappé
 // Richieste di prenotazione dal sito (tabella richieste_online).
 //
-//   POST {azione:"crea", nome, telefono, email?, giorno, servizio, ora, persone, seggioloni, allergie, navetta, note, lingua, sito:""}
+//   POST {azione:"crea", nome, telefono, email?, giorno, servizio, ora, persone, seggioloni, allergie, consenso_allergie, note, lingua, sito:""}
 //        → controlla i dati e che l'orario sia libero, salva la richiesta, avvisa il
 //          personale (notifica push a chi riceve "nuova prenotazione"), risponde {token}
 //   POST {azione:"iscrivi", token, push:{endpoint, keys}}
@@ -198,7 +198,14 @@ async function crea(b: Record<string, any>) {
   }
 
   const seggioloni = Math.min(6, Math.max(0, Math.floor(Number(b.seggioloni) || 0)));
-  const riga = { nome, telefono, email, giorno, servizio, persone, ora, seggioloni, allergie: testo(b.allergie, 300), navetta: b.navetta === true, note: testo(b.note, 500), lingua };
+  // allergie: solo con il consenso spuntato dal cliente (stessa frase del pop-up del gestionale)
+  const allergie = testo(b.allergie, 300);
+  if (allergie && b.consenso_allergie !== true) return risposta({ errore: "consenso" }, 400);
+  const riga = {
+    nome, telefono, email, giorno, servizio, persone, ora, seggioloni, allergie,
+    consenso_allergie: allergie ? new Date().toISOString() : null,
+    navetta: b.navetta === true, note: testo(b.note, 500), lingua,
+  };
   const ins = await fetch(`${SUPABASE_URL}/rest/v1/richieste_online`, {
     method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(riga),
   });
