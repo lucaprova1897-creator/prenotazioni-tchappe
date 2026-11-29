@@ -375,6 +375,7 @@ const UI = {
     this.renderEventsCard();
     this.renderSecondTurnsCard(bookings, date, service);
     this.renderReminders();
+    if (typeof Richieste !== 'undefined') Richieste.load();
 
     // Riquadro tavoli disponibili
     const tablesBox = document.getElementById('availableTablesBox');
@@ -4050,6 +4051,8 @@ const UI = {
     overrides = overrides || {};
     this.state.editingBookingId = null;
     this._formAllergyConsent = overrides.allergyConsent || null;
+    // Richiesta dal sito che si sta accettando (vedi js/richieste.js)
+    if (typeof Richieste !== 'undefined') Richieste.pending = overrides.webRequest || null;
     this._formZoneClosureOverride = null;
     this.state.formZone = overrides.zone || 'any';
     this.state.formStatus = STATUS.CONFIRMED;
@@ -5475,6 +5478,7 @@ const UI = {
       } else {
         const created = await Bookings.create(data);
         myBookingId = created ? created.id : null;
+        if (created && typeof Richieste !== 'undefined' && Richieste.pending) Richieste.afterSaved(created.id, data);
       }
       // Applica la decisione presa nella scheda "tavolo condiviso" (se ce
       // n'è una in sospeso per il tavolo effettivamente salvato) — va fatto

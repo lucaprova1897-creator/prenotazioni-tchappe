@@ -293,6 +293,11 @@ function handleDeepLink() {
     } else if (canEdit) {
       UI.showScreen('dashboard');
     }
+  } else if (open === 'richieste') {
+    if (canEdit) {
+      UI.showScreen('dashboard');
+      if (typeof Richieste !== 'undefined') Richieste.load(true).then(() => document.getElementById('dashWebRequestsCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    }
   } else if (open === 'reminders') {
     if (canEdit) UI.showScreen('dashboard');
   } else if (open === 'events') {

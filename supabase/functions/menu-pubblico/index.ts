@@ -61,12 +61,12 @@ async function espandiCanva(link: string) {
     const u = new URL(link);
     if (u.hostname !== "canva.link") return link;
     if (corti.has(link)) return corti.get(link)!;
-    const r = await fetch(link, { redirect: "manual" });
-    const dove = r.headers.get("location") || "";
+    const r = await fetch(link, { redirect: "manual", signal: AbortSignal.timeout(4000) });
+    const dove = linkSicuro(r.headers.get("location"));
     await r.body?.cancel();
-    const pieno = linkSicuro(dove) || link;
-    corti.set(link, pieno);
-    return pieno;
+    if (!dove) return link;
+    corti.set(link, dove);
+    return dove;
   } catch {
     return link;
   }

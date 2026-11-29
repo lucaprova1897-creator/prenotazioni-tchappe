@@ -1816,3 +1816,20 @@ select.text-input {
   .evento-checkbox-label input[type="checkbox"]::before,
   .hotel-guest-toggle input[type="checkbox"]::before { transition: none; }
 }
+
+/* ===== Richieste dal sito (js/richieste.js) ===== */
+#screen-dashboard .web-requests-card h3 { display: flex; align-items: center; gap: 8px; }
+.wr-count { background: var(--color-primary, #7A2038); color: #fff; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 2px 8px; }
+.wr-row { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--color-border, #e6ded3); }
+.wr-row:first-of-type { border-top: 0; }
+.wr-main { min-width: 0; flex: 1; font-size: 15px; }
+.wr-meta { font-size: 13px; color: var(--color-ink-soft, #6e625a); margin-top: 2px; }
+.wr-meta a { color: inherit; }
+.wr-note { font-size: 13px; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: var(--color-surface-alt, #f4efe8); white-space: pre-line; }
+.wr-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.wr-btn { min-height: 40px; min-width: 92px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.wr-ok { background: #2e7d4f; color: #fff; }
+.wr-ko { background: transparent; color: var(--color-danger, #b3261e); border-color: currentColor; }
+.wr-wa { background: #25D366; color: #fff; }
+.wr-sub { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--color-ink-soft, #6e625a); margin: 14px 0 2px; }
+.wr-done .wr-main { opacity: .85; }
