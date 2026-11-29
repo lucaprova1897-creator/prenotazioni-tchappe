@@ -775,6 +775,33 @@ function bindConfig() {
     UI.toast('Chiusura aggiunta ✓');
   });
 
+  // Menù sul QR code — pulsanti della pagina pubblica (vedi SharedTables.addMenuLink)
+  document.getElementById('cfgAddMenuLinkBtn')?.addEventListener('click', async () => {
+    const $ = (id) => document.getElementById(id);
+    const title = $('cfgMenuLinkTitle').value.trim();
+    const url = $('cfgMenuLinkUrl').value.trim();
+    const startDate = $('cfgMenuLinkStart').value;
+    const endDate = $('cfgMenuLinkEnd').value;
+    if (!title) { UI.toast('Scrivi il nome del pulsante (es. Menu completo)', 'warning'); return; }
+    let parsed = null;
+    try { parsed = new URL(url); } catch (e) { parsed = null; }
+    if (!parsed || parsed.protocol !== 'https:') { UI.toast('Incolla un link completo che inizi con https://', 'warning'); return; }
+    if (startDate && endDate && endDate < startDate) { UI.toast('La data di fine non può essere prima di quella di inizio', 'warning'); return; }
+    // Il link "modifica" di Canva chiede di accedere a Canva: ai clienti
+    // serve quello di sola visualizzazione.
+    if (/canva\.com$/.test(parsed.hostname) && /\/edit\b/.test(parsed.pathname)) {
+      if (!confirm('Questo sembra il link per MODIFICARE il design: i clienti vedrebbero la richiesta di accesso a Canva.\n\nSu Canva: Condividi → "Chiunque abbia il link" → "Può visualizzare", poi copia il link.\n\nAggiungerlo lo stesso?')) return;
+    }
+    const ok = await SharedTables.addMenuLink({
+      title, url, startDate, endDate,
+      titleEn: $('cfgMenuLinkTitleEn').value, titleFr: $('cfgMenuLinkTitleFr').value,
+    });
+    UI.renderMenuLinksEditor();
+    if (!ok) { UI.toast('Non salvato: controlla la connessione e riprova', 'warning'); return; }
+    ['cfgMenuLinkTitle', 'cfgMenuLinkUrl', 'cfgMenuLinkStart', 'cfgMenuLinkEnd', 'cfgMenuLinkTitleEn', 'cfgMenuLinkTitleFr'].forEach(id => { $(id).value = ''; });
+    UI.toast('Menù aggiunto alla pagina del QR ✓');
+  });
+
   // Chiusure di zona — stesso schema di quelle generali, con in più la
   // zona da scegliere.
   document.querySelectorAll('#cfgZoneClosureServiceOptions .service-btn').forEach(btn => {

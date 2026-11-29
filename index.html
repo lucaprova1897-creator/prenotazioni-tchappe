@@ -387,6 +387,30 @@
 
           <!-- Vini al calice: tolti (novembre 2026), la carta vini è gestita da Cantina360 -->
 
+          <!-- Menù sul QR code — pulsanti sulla pagina pubblica (lou-tchappe.netlify.app) -->
+          <div class="config-section admin-only" id="cfgMenuLinksSection" style="display:none">
+            <h3>📱 Menù sul QR code</h3>
+            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+              I pulsanti che i clienti vedono sulla pagina del QR, sotto le proposte del giorno (es. "Menu completo", "Menu di Capodanno"). Incolla il link di Canva: quando modifichi il menù su Canva, i clienti vedono subito la versione nuova. Con le date, un menù compare e sparisce da solo.
+            </p>
+            <div id="cfgMenuLinksList"></div>
+            <div class="closure-form">
+              <input type="text" class="text-input" id="cfgMenuLinkTitle" placeholder="Nome del pulsante (es. Menu completo)" autocomplete="off" maxlength="60">
+              <input type="url" class="text-input" id="cfgMenuLinkUrl" placeholder="Link di Canva (https://…)" style="margin-top:8px" autocomplete="off" inputmode="url">
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <input type="date" class="text-input" id="cfgMenuLinkStart" aria-label="Visibile dal (facoltativo)">
+                <input type="date" class="text-input" id="cfgMenuLinkEnd" aria-label="Visibile fino al (facoltativo)">
+              </div>
+              <p style="font-size:12px;color:var(--color-ink-soft);margin:4px 0 0">Date facoltative: lasciale vuote per un menù sempre visibile.</p>
+              <details style="margin-top:8px">
+                <summary style="font-size:13px;cursor:pointer">🌍 Nome in inglese e francese (facoltativo)</summary>
+                <input type="text" class="text-input" id="cfgMenuLinkTitleEn" placeholder="English (es. Full menu)" style="margin-top:8px" autocomplete="off" maxlength="60">
+                <input type="text" class="text-input" id="cfgMenuLinkTitleFr" placeholder="Français (es. Menu complet)" style="margin-top:8px" autocomplete="off" maxlength="60">
+              </details>
+              <button class="zone-add-btn" id="cfgAddMenuLinkBtn" type="button" style="margin-top:8px">＋ Aggiungi menù</button>
+            </div>
+          </div>
+
         </div>
       </details>
 
@@ -1385,15 +1409,15 @@
 <script src="js/slots.js?v=1795700000"></script>
 <script src="js/utils.js?v=1795700000"></script>
 <script src="js/db.js?v=1795700000"></script>
-<script src="js/config.js?v=1795700000"></script>
+<script src="js/config.js?v=1795956000"></script>
 <script src="js/bookings.js?v=1795700000"></script>
 <script src="js/buoni.js?v=1795700000"></script>
 <script src="js/piantina.js?v=1795700000"></script>
 <script src="js/stats.js?v=1795700000"></script>
 <script src="js/ods.js?v=1795700000"></script>
-<script src="js/ui.js?v=1795700000"></script>
+<script src="js/ui.js?v=1795956000"></script>
 <script src="js/piatti.js?v=1795955000"></script>
-<script src="js/app.js?v=1795700000"></script>
+<script src="js/app.js?v=1795956000"></script>
 <script src="js/modern.js?v=1795700000"></script>
 <script src="js/chef.js?v=1795700000"></script>
 </body>

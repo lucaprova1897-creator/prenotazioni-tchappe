@@ -252,7 +252,7 @@ const SharedTables = {
     const zt = this.getZoneTavoli();
     // Usa _order se presente per mantenere l'ordine
     if (zt._order && Array.isArray(zt._order)) return zt._order;
-    return Object.keys(zt).filter(k => k !== '_order' && k !== '_positions' && k !== '_staffNames' && k !== '_capacities' && k !== '_reminders' && k !== '_employeePins' && k !== '_adminPins' && k !== '_credentialsMigrated' && k !== '_dayEvents' && k !== '_customers' && k !== '_tableCapacity' && k !== '_tableJoins' && k !== '_sharedPassword' && k !== '_activeSessions' && k !== '_gastronomicProjects' && k !== '_closures' && k !== '_dailySpecials' && k !== '_pushSubscriptions' && k !== '_dishLibrary' && k !== '_zoneClosures' && k !== '_workerMenus' && k !== '_halfBoardMenus' && k !== '_winesByGlass' && k !== '_chefPins' && k !== '_kickList' && k !== '_globalKickAt' && k !== '_tabletEditCode' && k !== '_inventoryItems' && k !== '_inventoryCounts' && k !== '_odsDepts');
+    return Object.keys(zt).filter(k => k !== '_order' && k !== '_positions' && k !== '_staffNames' && k !== '_capacities' && k !== '_reminders' && k !== '_employeePins' && k !== '_adminPins' && k !== '_credentialsMigrated' && k !== '_dayEvents' && k !== '_customers' && k !== '_tableCapacity' && k !== '_tableJoins' && k !== '_sharedPassword' && k !== '_activeSessions' && k !== '_gastronomicProjects' && k !== '_closures' && k !== '_dailySpecials' && k !== '_pushSubscriptions' && k !== '_dishLibrary' && k !== '_zoneClosures' && k !== '_workerMenus' && k !== '_halfBoardMenus' && k !== '_winesByGlass' && k !== '_chefPins' && k !== '_kickList' && k !== '_globalKickAt' && k !== '_tabletEditCode' && k !== '_inventoryItems' && k !== '_inventoryCounts' && k !== '_odsDepts' && k !== '_menuLinks');
   },
 
   getTablesForZone(zone) {
@@ -271,7 +271,7 @@ const SharedTables = {
 
   async save(zoneTavoli) {
     // Aggiungi _order per preservare l'ordine delle zone
-    const order = Object.keys(zoneTavoli).filter(k => k !== '_order' && k !== '_positions' && k !== '_staffNames' && k !== '_capacities' && k !== '_reminders' && k !== '_employeePins' && k !== '_adminPins' && k !== '_credentialsMigrated' && k !== '_dayEvents' && k !== '_customers' && k !== '_tableCapacity' && k !== '_tableJoins' && k !== '_sharedPassword' && k !== '_activeSessions' && k !== '_gastronomicProjects' && k !== '_closures' && k !== '_dailySpecials' && k !== '_pushSubscriptions' && k !== '_dishLibrary' && k !== '_zoneClosures' && k !== '_workerMenus' && k !== '_halfBoardMenus' && k !== '_winesByGlass' && k !== '_chefPins' && k !== '_kickList' && k !== '_globalKickAt' && k !== '_tabletEditCode' && k !== '_inventoryItems' && k !== '_inventoryCounts' && k !== '_odsDepts');
+    const order = Object.keys(zoneTavoli).filter(k => k !== '_order' && k !== '_positions' && k !== '_staffNames' && k !== '_capacities' && k !== '_reminders' && k !== '_employeePins' && k !== '_adminPins' && k !== '_credentialsMigrated' && k !== '_dayEvents' && k !== '_customers' && k !== '_tableCapacity' && k !== '_tableJoins' && k !== '_sharedPassword' && k !== '_activeSessions' && k !== '_gastronomicProjects' && k !== '_closures' && k !== '_dailySpecials' && k !== '_pushSubscriptions' && k !== '_dishLibrary' && k !== '_zoneClosures' && k !== '_workerMenus' && k !== '_halfBoardMenus' && k !== '_winesByGlass' && k !== '_chefPins' && k !== '_kickList' && k !== '_globalKickAt' && k !== '_tabletEditCode' && k !== '_inventoryItems' && k !== '_inventoryCounts' && k !== '_odsDepts' && k !== '_menuLinks');
     // Preserva le posizioni piantina, i nomi staff, le capienze, i
     // promemoria, i PIN (dipendenti e admin) e il flag di migrazione
     // credenziali già salvati (l'editor zone/tavoli non li tocca)
@@ -304,7 +304,8 @@ const SharedTables = {
     const existingInventoryItems = this.getZoneTavoli()._inventoryItems || [];
     const existingInventoryCounts = this.getZoneTavoli()._inventoryCounts || [];
     const existingOdsDepts = this.getZoneTavoli()._odsDepts || {};
-    const withOrder = { _order: order, _positions: existingPositions, _staffNames: existingStaffNames, _capacities: existingCapacities, _reminders: existingReminders, _employeePins: existingEmployeePins, _adminPins: existingAdminPins, _credentialsMigrated: existingMigrated, _dayEvents: existingDayEvents, _customers: existingCustomers, _tableCapacity: existingTableCapacity, _tableJoins: existingTableJoins, _sharedPassword: existingSharedPassword, _activeSessions: existingActiveSessions, _gastronomicProjects: existingProjects, _closures: existingClosures, _dailySpecials: existingDailySpecials, _pushSubscriptions: existingPushSubscriptions, _dishLibrary: existingDishLibrary, _zoneClosures: existingZoneClosures, _workerMenus: existingWorkerMenus, _halfBoardMenus: existingHalfBoardMenus, _winesByGlass: existingWinesByGlass, _chefPins: existingChefPin, _kickList: existingKickList, _globalKickAt: existingGlobalKickAt, _tabletEditCode: existingTabletEditCode, _inventoryItems: existingInventoryItems, _inventoryCounts: existingInventoryCounts, _odsDepts: existingOdsDepts, ...zoneTavoli };
+    const existingMenuLinks = this.getZoneTavoli()._menuLinks || [];
+    const withOrder = { _order: order, _positions: existingPositions, _staffNames: existingStaffNames, _capacities: existingCapacities, _reminders: existingReminders, _employeePins: existingEmployeePins, _adminPins: existingAdminPins, _credentialsMigrated: existingMigrated, _dayEvents: existingDayEvents, _customers: existingCustomers, _tableCapacity: existingTableCapacity, _tableJoins: existingTableJoins, _sharedPassword: existingSharedPassword, _activeSessions: existingActiveSessions, _gastronomicProjects: existingProjects, _closures: existingClosures, _dailySpecials: existingDailySpecials, _pushSubscriptions: existingPushSubscriptions, _dishLibrary: existingDishLibrary, _zoneClosures: existingZoneClosures, _workerMenus: existingWorkerMenus, _halfBoardMenus: existingHalfBoardMenus, _winesByGlass: existingWinesByGlass, _chefPins: existingChefPin, _kickList: existingKickList, _globalKickAt: existingGlobalKickAt, _tabletEditCode: existingTabletEditCode, _inventoryItems: existingInventoryItems, _inventoryCounts: existingInventoryCounts, _odsDepts: existingOdsDepts, _menuLinks: existingMenuLinks, ...zoneTavoli };
     this._zoneTavoli = withOrder;
     Storage.set('sharedZoneTavoli', withOrder);
     return await DB.saveSharedConfig(null, null, null, withOrder);
@@ -1121,6 +1122,64 @@ const SharedTables = {
       await DB.saveSharedConfig(null, null, null, updated);
     } catch (e) { console.warn('removeClosure save failed', e); }
     return updated;
+  },
+
+  // ===== Menù sul QR code (zone_tavoli._menuLinks) =====
+  // Pulsanti che i clienti vedono sulla pagina del QR (lou-tchappe.netlify.app)
+  // sotto le proposte del giorno: menu completo, menu di Capodanno… ognuno
+  // porta a un link (di solito Canva, così è sempre aggiornato). Si possono
+  // spegnere e avere date "dal/al": fuori periodo non compaiono. La pagina
+  // li legge dalla funzione "menu-pubblico" su Supabase.
+
+  getMenuLinks() {
+    const zt = this.getZoneTavoli();
+    return Array.isArray(zt._menuLinks) ? zt._menuLinks : [];
+  },
+
+  async _saveMenuLinks(links, label) {
+    const zt = this.getZoneTavoli();
+    const updated = { ...zt, _menuLinks: links };
+    this._zoneTavoli = updated;
+    Storage.set('sharedZoneTavoli', updated);
+    let ok = false;
+    try {
+      ok = await DB.saveSharedConfig(null, null, null, updated);
+    } catch (e) { console.warn(label + ' save failed', e); }
+    return ok;
+  },
+
+  async addMenuLink({ title, titleEn, titleFr, url, startDate, endDate }) {
+    const links = [...this.getMenuLinks()];
+    links.push({
+      id: Utils.uid('menulink'),
+      title: (title || '').trim(),
+      titleEn: (titleEn || '').trim(),
+      titleFr: (titleFr || '').trim(),
+      url: (url || '').trim(),
+      startDate: startDate || '',
+      endDate: endDate || '',
+      active: true,
+    });
+    return this._saveMenuLinks(links, 'addMenuLink');
+  },
+
+  async updateMenuLink(id, patch) {
+    const links = this.getMenuLinks().map(l => l.id === id ? { ...l, ...patch } : l);
+    return this._saveMenuLinks(links, 'updateMenuLink');
+  },
+
+  async removeMenuLink(id) {
+    const links = this.getMenuLinks().filter(l => l.id !== id);
+    return this._saveMenuLinks(links, 'removeMenuLink');
+  },
+
+  async moveMenuLink(id, dir) {
+    const links = [...this.getMenuLinks()];
+    const i = links.findIndex(l => l.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= links.length) return true;
+    [links[i], links[j]] = [links[j], links[i]];
+    return this._saveMenuLinks(links, 'moveMenuLink');
   },
 
   // ===== Chiusure per singola zona (zone_tavoli._zoneClosures) =====

@@ -1,0 +1,105 @@
+// Edge Function "menu-pubblico" — Lou Tchappé
+// La legge la pagina pubblica del QR code (lou-tchappe.netlify.app).
+// Restituisce SOLO i piatti del giorno confermati dallo chef, con le
+// traduzioni, e i pulsanti "Menù sul QR code" (menu completo, Capodanno…)
+// visibili oggi. Nessun dato personale, nessuna chiave nella pagina:
+// chiunque può leggere, nessuno può scrivere.
+//
+// GET  ?data=AAAA-MM-GG  (facoltativo, di default oggi in Italia)
+//
+// Copia di quanto pubblicato su Supabase (progetto prenotazioni-ristorante).
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "content-type",
+  "Access-Control-Allow-Methods": "GET, OPTIONS",
+};
+
+const ORDINE = ["antipasti", "primi", "secondi", "contorni", "dolci", "altro"];
+const CATEGORIE: Record<string, { it: string; en: string; fr: string }> = {
+  antipasti: { it: "Antipasti", en: "Starters", fr: "Entrées" },
+  primi: { it: "Primi", en: "First courses", fr: "Premiers plats" },
+  secondi: { it: "Secondi", en: "Main courses", fr: "Plats principaux" },
+  contorni: { it: "Contorni", en: "Side dishes", fr: "Accompagnements" },
+  dolci: { it: "Dolci", en: "Desserts", fr: "Desserts" },
+  altro: { it: "Speciali", en: "Specials", fr: "Spécialités" },
+};
+
+function oggiItalia() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
+function statoUnico(s: Record<string, unknown>) {
+  const st = s.status as string;
+  if (["pending", "confermato", "non_disponibile", "modificato"].includes(st)) return st;
+  if (s.approval === "rejected" || st === "esaurito") return "non_disponibile";
+  if (s.approval === "approved") return "confermato";
+  return "pending";
+}
+
+const testo = (v: unknown, max = 400) => String(v ?? "").trim().slice(0, max);
+const isoOk = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+function linkSicuro(v: unknown) {
+  try {
+    const u = new URL(String(v ?? "").trim());
+    return u.protocol === "https:" ? u.toString() : "";
+  } catch {
+    return "";
+  }
+}
+
+// Pulsanti "Menù sul QR code": accesi, dentro le date (se ci sono), con un link https
+function menuDelGiorno(lista: unknown, data: string) {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .filter((l: Record<string, unknown>) => l && l.active !== false)
+    .filter((l: Record<string, unknown>) => !isoOk(l.startDate) || data >= (l.startDate as string))
+    .filter((l: Record<string, unknown>) => !isoOk(l.endDate) || data <= (l.endDate as string))
+    .map((l: Record<string, unknown>) => ({
+      titolo: { it: testo(l.title, 60), en: testo(l.titleEn, 60), fr: testo(l.titleFr, 60) },
+      link: linkSicuro(l.url),
+    }))
+    .filter((l) => l.titolo.it && l.link)
+    .slice(0, 12);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  try {
+    const u = new URL(req.url);
+    const richiesta = u.searchParams.get("data");
+    const data = richiesta && isoOk(richiesta) ? richiesta : oggiItalia();
+    const res = await fetch(`${URL_}/rest/v1/configurazione?id=eq.main&select=zone_tavoli`, {
+      headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` },
+    });
+    const rows = await res.json();
+    const zt = rows?.[0]?.zone_tavoli || {};
+    const lista: Record<string, unknown>[] = (zt._dailySpecials || {})[data] || [];
+    const piatti = lista
+      .filter((s) => statoUnico(s) === "confermato" && testo(s.name))
+      .map((s) => {
+        const cat = ORDINE.includes(s.category as string) ? (s.category as string) : "altro";
+        return {
+          categoria: cat,
+          categoria_nome: CATEGORIE[cat],
+          nome: { it: testo(s.name, 120), en: testo(s.nameEn, 120), fr: testo(s.nameFr, 120) },
+          descrizione: { it: testo(s.description), en: testo(s.descriptionEn), fr: testo(s.descriptionFr) },
+          prezzo: typeof s.price === "number" ? s.price : null,
+        };
+      })
+      .sort((a, b) => ORDINE.indexOf(a.categoria) - ORDINE.indexOf(b.categoria));
+    const menu = menuDelGiorno(zt._menuLinks, data);
+    return new Response(JSON.stringify({ data, piatti, menu }), {
+      headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "public, max-age=60" },
+    });
+  } catch (e) {
+    console.error("menu-pubblico:", (e as Error).message);
+    return new Response(JSON.stringify({ data: null, piatti: [], menu: [], errore: "non disponibile" }), {
+      status: 500, headers: { ...CORS, "Content-Type": "application/json" },
+    });
+  }
+});

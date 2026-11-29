@@ -5856,6 +5856,11 @@ const UI = {
     if (winesSection) winesSection.style.display = DB.canEdit() ? '' : 'none';
     // Vini al calice: sezione tolta (carta vini su Cantina360)
 
+    // Menù sul QR code: stesso trattamento delle chiusure generali
+    const menuLinksSection = document.getElementById('cfgMenuLinksSection');
+    if (menuLinksSection) menuLinksSection.style.display = DB.canEdit() ? '' : 'none';
+    if (DB.canEdit()) this.renderMenuLinksEditor();
+
     // PIN amministratore (Luca/Davy): stesso trattamento
     const adminPinsSection = document.getElementById('cfgAdminPinsSection');
     if (adminPinsSection) adminPinsSection.style.display = DB.isFullAdmin() ? '' : 'none';
@@ -6054,6 +6059,66 @@ const UI = {
         await SharedTables.removeClosure(btn.dataset.id);
         this.renderClosuresEditor();
         this.toast('Chiusura rimossa ✓');
+      });
+    });
+  },
+
+  /**
+   * Menù sul QR code — un pulsante per riga: accendi/spegni, su/giù,
+   * togli. Lo stato dice cosa vedono i clienti adesso ("Visibile ora",
+   * "Compare dal…", "Finito", "Spento"), così non serve aprire il sito.
+   */
+  renderMenuLinksEditor() {
+    const list = document.getElementById('cfgMenuLinksList');
+    if (!list) return;
+    const links = SharedTables.getMenuLinks();
+    if (!links.length) {
+      list.innerHTML = '<p style="font-size:13px;color:var(--color-ink-soft)">Nessun menù aggiunto: sulla pagina del QR ci sono solo le proposte del giorno e la carta dei vini.</p>';
+      return;
+    }
+    const today = Utils.todayISO();
+    const short = (iso) => Utils.isoToDate(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+    list.innerHTML = links.map((l, i) => {
+      let state;
+      if (l.active === false) state = '⏸ Spento';
+      else if (l.startDate && today < l.startDate) state = '🕒 Compare dal ' + short(l.startDate);
+      else if (l.endDate && today > l.endDate) state = '✓ Finito il ' + short(l.endDate);
+      else state = '🟢 Visibile ora' + (l.endDate ? ' · fino al ' + short(l.endDate) : '');
+      const langs = [l.titleEn && 'EN', l.titleFr && 'FR'].filter(Boolean).join(' · ');
+      return '<div class="closure-row menu-link-row" data-id="' + l.id + '">' +
+        '<div style="min-width:0;flex:1">' +
+          '<strong>' + this.escapeHTML(l.title) + '</strong>' +
+          '<span class="closure-row-meta">' + state + (langs ? ' · ' + langs : '') + '</span>' +
+          '<a class="closure-row-meta" href="' + this.escapeHTML(l.url) + '" target="_blank" rel="noopener">Apri il link ↗</a>' +
+        '</div>' +
+        '<div style="display:flex;gap:4px;flex-shrink:0;align-items:center">' +
+          (i > 0 ? '<button type="button" class="closure-remove-btn" data-act="up" aria-label="Sposta su">↑</button>' : '') +
+          (i < links.length - 1 ? '<button type="button" class="closure-remove-btn" data-act="down" aria-label="Sposta giù">↓</button>' : '') +
+          '<button type="button" class="closure-remove-btn" data-act="toggle" aria-label="' + (l.active === false ? 'Accendi' : 'Spegni') + '">' + (l.active === false ? '▶️' : '⏸') + '</button>' +
+          '<button type="button" class="closure-remove-btn" data-act="remove" aria-label="Togli">🗑️</button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    list.querySelectorAll('.menu-link-row button').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = btn.closest('.menu-link-row').dataset.id;
+        const link = SharedTables.getMenuLinks().find(l => l.id === id);
+        if (!link) return;
+        const act = btn.dataset.act;
+        let ok = true, msg = '';
+        if (act === 'remove') {
+          if (!confirm('Togliere "' + link.title + '" dalla pagina del QR?')) return;
+          ok = await SharedTables.removeMenuLink(id); msg = 'Menù tolto ✓';
+        } else if (act === 'toggle') {
+          const on = link.active === false;
+          ok = await SharedTables.updateMenuLink(id, { active: on });
+          msg = on ? 'Menù acceso ✓' : 'Menù spento: i clienti non lo vedono';
+        } else {
+          ok = await SharedTables.moveMenuLink(id, act === 'up' ? -1 : 1);
+        }
+        this.renderMenuLinksEditor();
+        if (!ok) this.toast('Non salvato: controlla la connessione e riprova', 'warning');
+        else if (msg) this.toast(msg);
       });
     });
   },
