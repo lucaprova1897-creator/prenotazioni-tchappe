@@ -1846,3 +1846,4 @@ select.text-input {
 .wr-wa { background: #25D366; color: #fff; }
 .wr-empty { display: grid; gap: 6px; text-align: center; padding: 34px 20px; color: var(--color-ink-soft, #6e625a); }
 .wr-empty strong { color: var(--color-ink, #241a16); font-size: 16px; }
+.wr-allergy { font-size: 14px; font-weight: 700; padding: 8px 10px; border-radius: 10px; background: #fdecea; color: #a12a1d; white-space: pre-line; }

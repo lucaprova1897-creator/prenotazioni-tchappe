@@ -27,7 +27,7 @@ const Richieste = {
     if (this._loading) return this._loading;
     if (!force && Date.now() - this._lastFetch < 20000) { this.render(); return Promise.resolve(); }
     const da = new Date(Date.now() - this.GIORNI_STORICO * 24 * 3600 * 1000).toISOString();
-    const sel = 'id,created_at,nome,telefono,email,giorno,servizio,persone,navetta,note,lingua,stato,ora,risposta,deciso_da,deciso_il,prenotazione_id';
+    const sel = 'id,created_at,nome,telefono,email,giorno,servizio,persone,seggioloni,allergie,navetta,note,lingua,stato,ora,risposta,deciso_da,deciso_il,prenotazione_id';
     this._loading = fetch(this.URL + '?select=' + sel + '&or=(stato.eq.nuova,deciso_il.gte.' + encodeURIComponent(da) + ')&order=created_at.asc')
       .then(res => res.ok ? res.json() : null)
       .then(rows => { if (rows) { this._list = rows; this._lastFetch = Date.now(); } })
@@ -85,8 +85,9 @@ const Richieste = {
       nuove.forEach(r => {
         html += '<article class="wr-card wr-new" data-id="' + r.id + '">' +
           '<div class="wr-head"><strong class="wr-name">' + esc(r.nome) + '</strong><span class="wr-when">arrivata ' + esc(arrivata(r)) + '</span></div>' +
-          '<div class="wr-what">' + esc(quando(r)) + ' · <strong>' + r.persone + ' pers.</strong></div>' +
+          '<div class="wr-what">' + esc(quando(r)) + ' · <strong>' + r.persone + ' pers.' + (r.seggioloni ? ' + ' + r.seggioloni + ' seggiol' + (r.seggioloni === 1 ? 'one' : 'oni') : '') + '</strong></div>' +
           '<div class="wr-tags">' + (r.navetta ? '<span class="wr-tag">🚐 Navetta</span>' : '') + (r.lingua !== 'it' ? '<span class="wr-tag">' + esc(r.lingua.toUpperCase()) + '</span>' : '') + '</div>' +
+          (r.allergie ? '<div class="wr-allergy">⚠️ Allergie: ' + esc(r.allergie) + '</div>' : '') +
           (r.note ? '<div class="wr-note">' + esc(r.note) + '</div>' : '') +
           '<a class="wr-call" href="tel:' + esc(tel(r)) + '">📞 Chiama ' + esc(r.telefono) + '</a>' +
           '<div class="wr-actions">' +
@@ -127,6 +128,7 @@ const Richieste = {
     const note = ['🌐 Richiesta dal sito', r.navetta ? '🚐 Navetta richiesta' : '', r.note].filter(Boolean).join(' · ');
     UI.openNewForm({
       name: r.nome, phone: r.telefono, people: r.persone, date: r.giorno, service: r.servizio, time: r.ora || undefined,
+      intolerances: r.allergie || '', highchairs: r.seggioloni || 0,
       notes: note, webRequest: r, formTitle: 'Richiesta dal sito · ' + r.nome,
     });
   },

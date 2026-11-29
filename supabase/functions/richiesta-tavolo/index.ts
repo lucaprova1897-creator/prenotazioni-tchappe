@@ -1,7 +1,7 @@
 // Edge Function "richiesta-tavolo" — Lou Tchappé
 // Richieste di prenotazione dal sito (tabella richieste_online).
 //
-//   POST {azione:"crea", nome, telefono, email?, giorno, servizio, ora, persone, navetta, note, lingua, sito:""}
+//   POST {azione:"crea", nome, telefono, email?, giorno, servizio, ora, persone, seggioloni, allergie, navetta, note, lingua, sito:""}
 //        → controlla i dati e che l'orario sia libero, salva la richiesta, avvisa il
 //          personale (notifica push a chi riceve "nuova prenotazione"), risponde {token}
 //   POST {azione:"iscrivi", token, push:{endpoint, keys}}
@@ -135,7 +135,7 @@ async function avvisaPersonale(r: Record<string, any>) {
       const old = perDispositivo.get(k);
       if (!old || new Date(s.updatedAt || 0) > new Date(old.updatedAt || 0)) perDispositivo.set(k, s);
     }
-    const corpo = r.nome + " — " + r.persone + " persone " + dataIt(r.giorno) + " (" + (r.servizio === "lunch" ? "Pranzo" : "Cena") + (r.ora ? " " + r.ora : "") + ")" + (r.navetta ? " · navetta" : "");
+    const corpo = r.nome + " — " + r.persone + " persone " + dataIt(r.giorno) + " (" + (r.servizio === "lunch" ? "Pranzo" : "Cena") + (r.ora ? " " + r.ora : "") + ")" + (r.seggioloni ? " + " + r.seggioloni + " seggiolone" : "") + (r.navetta ? " · navetta" : "") + (r.allergie ? " · ⚠️ allergie" : "");
     const scelti = [...perDispositivo.values()]
       .filter((s) => { const p = s.notificationPrefs || {}; return p.new_booking_any || (oggi && p.new_booking_today); });
     const esiti = await Promise.allSettled(scelti.map((s) => webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
@@ -197,7 +197,8 @@ async function crea(b: Record<string, any>) {
     return risposta({ errore: "troppe" }, 429);
   }
 
-  const riga = { nome, telefono, email, giorno, servizio, persone, ora, navetta: b.navetta === true, note: testo(b.note, 500), lingua };
+  const seggioloni = Math.min(6, Math.max(0, Math.floor(Number(b.seggioloni) || 0)));
+  const riga = { nome, telefono, email, giorno, servizio, persone, ora, seggioloni, allergie: testo(b.allergie, 300), navetta: b.navetta === true, note: testo(b.note, 500), lingua };
   const ins = await fetch(`${SUPABASE_URL}/rest/v1/richieste_online`, {
     method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(riga),
   });
@@ -221,7 +222,7 @@ async function iscrivi(b: Record<string, any>) {
 
 async function stato(token: string) {
   if (!/^[a-f0-9]{64}$/.test(token)) return risposta({ errore: "token" }, 400);
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/richieste_online?token=eq.${token}&select=nome,giorno,servizio,persone,navetta,stato,ora,risposta,lingua`, { headers: H });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/richieste_online?token=eq.${token}&select=nome,giorno,servizio,persone,seggioloni,navetta,stato,ora,risposta,lingua`, { headers: H });
   const riga = (await r.json())?.[0];
   return riga ? risposta(riga) : risposta({ errore: "non trovata" }, 404);
 }
