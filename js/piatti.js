@@ -23,7 +23,7 @@
     non_disponibile: { label: 'Finito / non disponibile', cls: 'ko' },
     modificato: { label: 'Modificato', cls: 'mod' },
   };
-  const PUBLIC_MENU_URL = 'https://lucaprova1897-creator.github.io/carta-vini/';
+  const PUBLIC_MENU_URL = 'https://lou-tchappe.netlify.app/';
 
   const esc = (s) => UI.escapeHTML(s == null ? '' : String(s));
   const statusOf = (s) => {
