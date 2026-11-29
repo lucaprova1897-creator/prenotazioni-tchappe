@@ -1199,7 +1199,7 @@ const SharedTables = {
     return ok;
   },
 
-  async addMenuLink({ title, titleEn, titleFr, url, startDate, endDate }) {
+  async addMenuLink({ title, titleEn, titleFr, url, urlEn, urlFr, startDate, endDate }) {
     const links = [...this.getMenuLinks()];
     links.push({
       id: Utils.uid('menulink'),
@@ -1207,6 +1207,8 @@ const SharedTables = {
       titleEn: (titleEn || '').trim(),
       titleFr: (titleFr || '').trim(),
       url: (url || '').trim(),
+      urlEn: (urlEn || '').trim(),
+      urlFr: (urlFr || '').trim(),
       startDate: startDate || '',
       endDate: endDate || '',
       active: true,

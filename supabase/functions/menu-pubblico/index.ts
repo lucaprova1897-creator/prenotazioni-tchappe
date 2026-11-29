@@ -98,12 +98,24 @@ async function menuDelGiorno(lista: unknown, data: string) {
       // con le date è un menu "a tempo" (Capodanno…): la pagina lo mette in evidenza
       speciale: isoOk(l.startDate) || isoOk(l.endDate),
       incorpora: "",
+      // versione del menu per chi ha scelto l'inglese o il francese (facoltativa:
+      // senza, la pagina apre quella italiana)
+      lingue: {
+        en: { link: linkSicuro(l.urlEn), incorpora: "" },
+        fr: { link: linkSicuro(l.urlFr), incorpora: "" },
+      } as Record<string, { link: string; incorpora: string }>,
     }))
     .filter((l) => l.titolo.it && l.link)
     .slice(0, 12);
   for (const m of scelti) {
     m.link = await espandiCanva(m.link);
     m.incorpora = incorporaCanva(m.link);
+    for (const k of Object.keys(m.lingue)) {
+      const v = m.lingue[k];
+      if (!v.link) { delete m.lingue[k]; continue; }
+      v.link = await espandiCanva(v.link);
+      v.incorpora = incorporaCanva(v.link);
+    }
   }
   return scelti;
 }

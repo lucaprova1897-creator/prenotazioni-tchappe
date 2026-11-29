@@ -791,19 +791,33 @@ function bindConfig() {
     try { parsed = new URL(url); } catch (e) { parsed = null; }
     if (!parsed || parsed.protocol !== 'https:') { UI.toast('Incolla un link completo che inizi con https://', 'warning'); return; }
     if (startDate && endDate && endDate < startDate) { UI.toast('La data di fine non può essere prima di quella di inizio', 'warning'); return; }
+    for (const [id, lingua] of [['cfgMenuLinkUrlEn', 'inglese'], ['cfgMenuLinkUrlFr', 'francese']]) {
+      const v = $(id).value.trim();
+      if (!v) continue;
+      let ok = null;
+      try { ok = new URL(v); } catch (e) { ok = null; }
+      if (!ok || ok.protocol !== 'https:') { UI.toast('Il link del menù in ' + lingua + ' deve essere completo (https://…)', 'warning'); return; }
+    }
     // Il link "modifica" di Canva chiede di accedere a Canva: ai clienti
     // serve quello di sola visualizzazione.
     if (/canva\.com$/.test(parsed.hostname) && /\/edit\b/.test(parsed.pathname)) {
       if (!confirm('Questo sembra il link per MODIFICARE il design: i clienti vedrebbero la richiesta di accesso a Canva.\n\nSu Canva: Condividi → "Chiunque abbia il link" → "Può visualizzare", poi copia il link.\n\nAggiungerlo lo stesso?')) return;
     }
-    const ok = await SharedTables.addMenuLink({
+    const dati = {
       title, url, startDate, endDate,
-      titleEn: $('cfgMenuLinkTitleEn').value, titleFr: $('cfgMenuLinkTitleFr').value,
-    });
+      titleEn: $('cfgMenuLinkTitleEn').value.trim(), titleFr: $('cfgMenuLinkTitleFr').value.trim(),
+      urlEn: $('cfgMenuLinkUrlEn').value.trim(), urlFr: $('cfgMenuLinkUrlFr').value.trim(),
+    };
+    const editingId = UI.state.editingMenuLinkId;
+    const ok = editingId && SharedTables.getMenuLinks().some(l => l.id === editingId)
+      ? await SharedTables.updateMenuLink(editingId, dati)
+      : await SharedTables.addMenuLink(dati);
     UI.renderMenuLinksEditor();
     if (!ok) { UI.toast('Non salvato: controlla la connessione e riprova', 'warning'); return; }
-    ['cfgMenuLinkTitle', 'cfgMenuLinkUrl', 'cfgMenuLinkStart', 'cfgMenuLinkEnd', 'cfgMenuLinkTitleEn', 'cfgMenuLinkTitleFr'].forEach(id => { $(id).value = ''; });
-    UI.toast('Menù aggiunto alla pagina del QR ✓');
+    ['cfgMenuLinkTitle', 'cfgMenuLinkUrl', 'cfgMenuLinkStart', 'cfgMenuLinkEnd', 'cfgMenuLinkTitleEn', 'cfgMenuLinkTitleFr', 'cfgMenuLinkUrlEn', 'cfgMenuLinkUrlFr'].forEach(id => { $(id).value = ''; });
+    UI.state.editingMenuLinkId = null;
+    $('cfgAddMenuLinkBtn').textContent = '＋ Aggiungi menù';
+    UI.toast(editingId ? 'Menù aggiornato ✓' : 'Menù aggiunto alla pagina del QR ✓');
   });
 
   // Chiusure di zona — stesso schema di quelle generali, con in più la

@@ -6089,7 +6089,7 @@ const UI = {
       else if (l.startDate && today < l.startDate) state = '🕒 Compare dal ' + short(l.startDate);
       else if (l.endDate && today > l.endDate) state = '✓ Finito il ' + short(l.endDate);
       else state = '🟢 Visibile ora' + (l.endDate ? ' · fino al ' + short(l.endDate) : '');
-      const langs = [l.titleEn && 'EN', l.titleFr && 'FR'].filter(Boolean).join(' · ');
+      const langs = [(l.titleEn || l.urlEn) && ('EN' + (l.urlEn ? ' con menù' : '')), (l.titleFr || l.urlFr) && ('FR' + (l.urlFr ? ' con menù' : ''))].filter(Boolean).join(' · ');
       return '<div class="closure-row menu-link-row" data-id="' + l.id + '">' +
         '<div style="min-width:0;flex:1">' +
           '<strong>' + this.escapeHTML(l.title) + '</strong>' +
@@ -6099,6 +6099,7 @@ const UI = {
         '<div style="display:flex;gap:4px;flex-shrink:0;align-items:center">' +
           (i > 0 ? '<button type="button" class="closure-remove-btn" data-act="up" aria-label="Sposta su">↑</button>' : '') +
           (i < links.length - 1 ? '<button type="button" class="closure-remove-btn" data-act="down" aria-label="Sposta giù">↓</button>' : '') +
+          '<button type="button" class="closure-remove-btn" data-act="edit" aria-label="Modifica">✏️</button>' +
           '<button type="button" class="closure-remove-btn" data-act="toggle" aria-label="' + (l.active === false ? 'Accendi' : 'Spegni') + '">' + (l.active === false ? '▶️' : '⏸') + '</button>' +
           '<button type="button" class="closure-remove-btn" data-act="remove" aria-label="Togli">🗑️</button>' +
         '</div>' +
@@ -6111,6 +6112,21 @@ const UI = {
         if (!link) return;
         const act = btn.dataset.act;
         let ok = true, msg = '';
+        if (act === 'edit') {
+          // riempie il modulo qui sotto: "Salva modifiche" aggiorna questo menù
+          const set = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v || ''; };
+          set('cfgMenuLinkTitle', link.title); set('cfgMenuLinkUrl', link.url);
+          set('cfgMenuLinkStart', link.startDate); set('cfgMenuLinkEnd', link.endDate);
+          set('cfgMenuLinkTitleEn', link.titleEn); set('cfgMenuLinkUrlEn', link.urlEn);
+          set('cfgMenuLinkTitleFr', link.titleFr); set('cfgMenuLinkUrlFr', link.urlFr);
+          const det = document.querySelector('#cfgMenuLinksSection details');
+          if (det) det.open = !!(link.titleEn || link.urlEn || link.titleFr || link.urlFr) || det.open;
+          UI.state.editingMenuLinkId = id;
+          const addBtn = document.getElementById('cfgAddMenuLinkBtn');
+          if (addBtn) addBtn.textContent = '✓ Salva modifiche a "' + link.title + '"';
+          document.getElementById('cfgMenuLinkTitle')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return;
+        }
         if (act === 'remove') {
           if (!confirm('Togliere "' + link.title + '" dalla pagina del QR?')) return;
           ok = await SharedTables.removeMenuLink(id); msg = 'Menù tolto ✓';
