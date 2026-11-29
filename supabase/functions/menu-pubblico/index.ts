@@ -2,7 +2,7 @@
 // La legge la pagina pubblica del QR code (lou-tchappe.netlify.app).
 // Restituisce SOLO i piatti del giorno confermati dallo chef, con le
 // traduzioni, e i pulsanti "Menù sul QR code" (menu completo, Capodanno…)
-// visibili oggi. Nessun dato personale, nessuna chiave nella pagina:
+// visibili oggi ("speciale" = ha delle date, va in evidenza). Nessun dato personale, nessuna chiave nella pagina:
 // chiunque può leggere, nessuno può scrivere.
 //
 // GET  ?data=AAAA-MM-GG  (facoltativo, di default oggi in Italia)
@@ -62,6 +62,8 @@ function menuDelGiorno(lista: unknown, data: string) {
     .map((l: Record<string, unknown>) => ({
       titolo: { it: testo(l.title, 60), en: testo(l.titleEn, 60), fr: testo(l.titleFr, 60) },
       link: linkSicuro(l.url),
+      // con le date è un menu "a tempo" (Capodanno…): la pagina lo mette in evidenza
+      speciale: isoOk(l.startDate) || isoOk(l.endDate),
     }))
     .filter((l) => l.titolo.it && l.link)
     .slice(0, 12);
