@@ -71,11 +71,16 @@ async function avvisaPersonale(r: Record<string, any>) {
       if (!old || new Date(s.updatedAt || 0) > new Date(old.updatedAt || 0)) perDispositivo.set(k, s);
     }
     const corpo = r.nome + " — " + r.persone + " persone " + dataIt(r.giorno) + " (" + (r.servizio === "lunch" ? "Pranzo" : "Cena") + ")" + (r.navetta ? " · navetta" : "");
-    const invii = [...perDispositivo.values()]
-      .filter((s) => { const p = s.notificationPrefs || {}; return p.new_booking_any || (oggi && p.new_booking_today); })
-      .map((s) => webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
-        JSON.stringify({ title: "📩 RICHIESTA DAL SITO", body: corpo, url: "/?open=richieste" })).catch(() => null));
-    await Promise.all(invii);
+    const scelti = [...perDispositivo.values()]
+      .filter((s) => { const p = s.notificationPrefs || {}; return p.new_booking_any || (oggi && p.new_booking_today); });
+    const esiti = await Promise.allSettled(scelti.map((s) => webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
+      JSON.stringify({ title: "📩 RICHIESTA DAL SITO", body: corpo, url: "/?open=richieste" }))));
+    esiti.forEach((e, i) => {
+      if (e.status === "rejected") {
+        console.error("avviso personale fallito:", scelti[i].operatorName || "?", (e.reason as any)?.statusCode || "", String(e.reason).slice(0, 200));
+      }
+    });
+    console.log("avviso personale: inviati", esiti.filter((e) => e.status === "fulfilled").length, "su", scelti.length);
   } catch (e) {
     console.error("avviso personale:", (e as Error).message);
   }
