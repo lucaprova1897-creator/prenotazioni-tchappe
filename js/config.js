@@ -23,7 +23,10 @@ const Config = {
   _cache: null,
 
   load() {
-    if (this._cache) return this._cache;
+    if (this._cache) {
+      if (typeof SharedTables !== 'undefined' && SharedTables.getBookingRules) Object.assign(this._cache, SharedTables.getBookingRules());
+      return this._cache;
+    }
     const stored = Storage.get(CONFIG_KEY);
     if (!stored) {
       this._cache = structuredClone(DEFAULT_CONFIG);
