@@ -295,8 +295,7 @@ function handleDeepLink() {
     }
   } else if (open === 'richieste') {
     if (canEdit) {
-      UI.showScreen('dashboard');
-      if (typeof Richieste !== 'undefined') Richieste.load(true).then(() => document.getElementById('dashWebRequestsCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      UI.showScreen('richieste');
     }
   } else if (open === 'reminders') {
     if (canEdit) UI.showScreen('dashboard');
@@ -1078,6 +1077,7 @@ async function autoRefreshMain() {
     return;
   }
   if (typeof ODS !== 'undefined') ODS.refresh();
+  if (typeof Richieste !== 'undefined' && !UI.state.kitchenMode) Richieste.load();
 
   // Amministratore nella vista cucina: stesso aggiornamento, ma della
   // lista cucina (mai mentre si scrive o con una finestra aperta)

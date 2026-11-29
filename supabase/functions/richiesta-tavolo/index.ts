@@ -1,12 +1,13 @@
 // Edge Function "richiesta-tavolo" — Lou Tchappé
 // Richieste di prenotazione dal sito (tabella richieste_online).
 //
-//   POST {azione:"crea", nome, telefono, email?, giorno, servizio, persone, navetta, note, lingua, sito:""}
-//        → controlla i dati, salva la richiesta, avvisa il personale (notifica push
-//          a chi riceve "nuova prenotazione"), risponde {token}
+//   POST {azione:"crea", nome, telefono, email?, giorno, servizio, ora, persone, navetta, note, lingua, sito:""}
+//        → controlla i dati e che l'orario sia libero, salva la richiesta, avvisa il
+//          personale (notifica push a chi riceve "nuova prenotazione"), risponde {token}
 //   POST {azione:"iscrivi", token, push:{endpoint, keys}}
 //        → il cliente accetta di ricevere la risposta come notifica
 //   GET  ?token=…  → stato della richiesta per la pagina del cliente
+//   GET  ?giorno=AAAA-MM-GG&servizio=lunch|dinner → orari liberi per il modulo del sito
 //   POST {azione:"avvisa", id}  (dal gestionale, con l'accesso del personale)
 //        → dopo Accetta/Rifiuta manda la notifica al cliente, se l'ha permessa
 //
@@ -41,6 +42,70 @@ async function conta(filtro: string) {
   return Number((r.headers.get("content-range") || "*/0").split("/")[1]) || 0;
 }
 
+/* ------------------------------ Orari liberi ------------------------------ */
+// Stesse regole del gestionale (zone_tavoli._regolePrenotazioni, vedi
+// SharedTables.getBookingRules): se cambiano i valori di partenza là,
+// cambiarli anche qui.
+const REGOLE_BASE = {
+  services: { lunch: { start: "12:00", end: "14:30" }, dinner: { start: "19:00", end: "22:00" } },
+  slotDurationMinutes: 15,
+  maxBookingsPerSlot: 4,
+};
+const minuti = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+const hhmm = (t: number) => String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+
+async function configurazione() {
+  const conf = await fetch(`${SUPABASE_URL}/rest/v1/configurazione?id=eq.main&select=zone_tavoli`, { headers: H });
+  return (await conf.json())?.[0]?.zone_tavoli || {};
+}
+
+function regole(zt: Record<string, any>) {
+  const r = zt._regolePrenotazioni || {};
+  const s = r.services || {};
+  const ok = (v: unknown, d: string) => (typeof v === "string" && /^\d{2}:\d{2}$/.test(v) ? v : d);
+  return {
+    services: {
+      lunch: { start: ok(s.lunch?.start, REGOLE_BASE.services.lunch.start), end: ok(s.lunch?.end, REGOLE_BASE.services.lunch.end) },
+      dinner: { start: ok(s.dinner?.start, REGOLE_BASE.services.dinner.start), end: ok(s.dinner?.end, REGOLE_BASE.services.dinner.end) },
+    } as Record<string, { start: string; end: string }>,
+    passo: Math.max(5, Number(r.slotDurationMinutes) || REGOLE_BASE.slotDurationMinutes),
+    max: Math.max(1, Number(r.maxBookingsPerSlot) || REGOLE_BASE.maxBookingsPerSlot),
+  };
+}
+
+async function disponibilita(giorno: string, servizio: string) {
+  const zt = await configurazione();
+  const R = regole(zt);
+  const chiusura = (zt._closures || []).find((c: any) =>
+    giorno >= c.startDate && giorno <= (c.endDate || c.startDate) && (c.service === "all" || c.service === servizio));
+  if (chiusura) return { chiuso: true, max: R.max, orari: [] as { ora: string; libero: boolean }[] };
+
+  const conteggi: Record<string, number> = {};
+  const pren = await fetch(`${SUPABASE_URL}/rest/v1/prenotazioni?date=eq.${giorno}&service=eq.${servizio}&select=time,status`, { headers: H });
+  for (const b of (await pren.json()) || []) {
+    if (["cancelled", "archived", "completed"].includes(b.status)) continue;
+    conteggi[b.time] = (conteggi[b.time] || 0) + 1;
+  }
+  // anche le richieste in attesa di risposta tengono il posto
+  const ric = await fetch(`${SUPABASE_URL}/rest/v1/richieste_online?giorno=eq.${giorno}&servizio=eq.${servizio}&stato=eq.nuova&select=ora`, { headers: H });
+  for (const r of (await ric.json()) || []) if (r.ora) conteggi[r.ora] = (conteggi[r.ora] || 0) + 1;
+
+  // oggi: niente orari già passati (almeno un'ora di anticipo)
+  let daMinuti = 0;
+  if (giorno === oggiItalia()) {
+    const ora = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+    daMinuti = minuti(ora) + 60;
+  }
+  const sv = R.services[servizio];
+  const orari: { ora: string; libero: boolean }[] = [];
+  for (let t = minuti(sv.start); t < minuti(sv.end); t += R.passo) {
+    if (t < daMinuti) continue;
+    const o = hhmm(t);
+    orari.push({ ora: o, libero: (conteggi[o] || 0) < R.max });
+  }
+  return { chiuso: false, max: R.max, orari };
+}
+
 /* ------------------------------ Testi al cliente ------------------------------ */
 const TESTI: Record<string, Record<string, string>> = {
   it: { okT: "✅ Tavolo confermato", koT: "Lou Tchappé · la tua richiesta", ok: "Ti aspettiamo {giorno}{ora}, {persone} persone.", ko: "Purtroppo non abbiamo posto per quella data.", pranzo: "a pranzo", cena: "a cena", alle: " alle " },
@@ -70,7 +135,7 @@ async function avvisaPersonale(r: Record<string, any>) {
       const old = perDispositivo.get(k);
       if (!old || new Date(s.updatedAt || 0) > new Date(old.updatedAt || 0)) perDispositivo.set(k, s);
     }
-    const corpo = r.nome + " — " + r.persone + " persone " + dataIt(r.giorno) + " (" + (r.servizio === "lunch" ? "Pranzo" : "Cena") + ")" + (r.navetta ? " · navetta" : "");
+    const corpo = r.nome + " — " + r.persone + " persone " + dataIt(r.giorno) + " (" + (r.servizio === "lunch" ? "Pranzo" : "Cena") + (r.ora ? " " + r.ora : "") + ")" + (r.navetta ? " · navetta" : "");
     const scelti = [...perDispositivo.values()]
       .filter((s) => { const p = s.notificationPrefs || {}; return p.new_booking_any || (oggi && p.new_booking_today); });
     const esiti = await Promise.allSettled(scelti.map((s) => webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys },
@@ -117,6 +182,13 @@ async function crea(b: Record<string, any>) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(giorno) || giorno < oggi || giorno > traUnAnno) return risposta({ errore: "giorno" }, 400);
   if (!servizio) return risposta({ errore: "servizio" }, 400);
   if (!(persone >= 1 && persone <= 40)) return risposta({ errore: "persone" }, 400);
+  const ora = testo(b.ora, 5);
+  if (!/^\d{2}:\d{2}$/.test(ora)) return risposta({ errore: "orario" }, 400);
+  const disp = await disponibilita(giorno, servizio);
+  if (disp.chiuso) return risposta({ errore: "chiuso" }, 409);
+  const scelta = disp.orari.find((o) => o.ora === ora);
+  if (!scelta) return risposta({ errore: "orario" }, 400);
+  if (!scelta.libero) return risposta({ errore: "pieno" }, 409);
 
   // freno agli invii ripetuti: 3 per numero ogni 10 minuti, 40 in tutto ogni 10 minuti
   const dieciMinuti = new Date(Date.now() - 10 * 60000).toISOString();
@@ -125,7 +197,7 @@ async function crea(b: Record<string, any>) {
     return risposta({ errore: "troppe" }, 429);
   }
 
-  const riga = { nome, telefono, email, giorno, servizio, persone, navetta: b.navetta === true, note: testo(b.note, 500), lingua };
+  const riga = { nome, telefono, email, giorno, servizio, persone, ora, navetta: b.navetta === true, note: testo(b.note, 500), lingua };
   const ins = await fetch(`${SUPABASE_URL}/rest/v1/richieste_online`, {
     method: "POST", headers: { ...H, Prefer: "return=representation" }, body: JSON.stringify(riga),
   });
@@ -175,7 +247,18 @@ async function avvisa(req: Request, b: Record<string, any>) {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
-    if (req.method === "GET") return await stato(new URL(req.url).searchParams.get("token") || "");
+    if (req.method === "GET") {
+      const q = new URL(req.url).searchParams;
+      if (q.has("giorno")) {
+        const giorno = q.get("giorno") || "";
+        const servizio = q.get("servizio") || "";
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(giorno) || giorno < oggiItalia() || !["lunch", "dinner"].includes(servizio)) {
+          return risposta({ errore: "dati" }, 400);
+        }
+        return risposta(await disponibilita(giorno, servizio));
+      }
+      return await stato(q.get("token") || "");
+    }
     if (req.method !== "POST") return risposta({ errore: "metodo" }, 405);
     const b = await req.json().catch(() => ({}));
     if (b.azione === "crea") return await crea(b);

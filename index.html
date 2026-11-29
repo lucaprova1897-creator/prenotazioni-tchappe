@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Prenotazioni">
 <link rel="stylesheet" href="css/styles.css?v=1795700000">
-<link rel="stylesheet" href="css/modern.css?v=1795965000">
+<link rel="stylesheet" href="css/modern.css?v=1795967000">
 <link rel="stylesheet" href="css/chef.css?v=1795700000">
 </head>
 <body>
@@ -1225,6 +1225,15 @@
   </section>
 
   <!-- ===================== BUONI REGALO ===================== -->
+  <!-- Richieste di prenotazione dal sito (js/richieste.js) -->
+  <section class="screen" id="screen-richieste">
+    <div class="topbar">
+      <h1>Richieste dal sito</h1>
+      <button class="icon-btn" id="richiesteRefreshBtn" title="Aggiorna" aria-label="Aggiorna">↻</button>
+    </div>
+    <div class="list-content wr-screen" id="richiesteList"></div>
+  </section>
+
   <section class="screen" id="screen-buoni">
     <div class="topbar">
       <h1>Buoni Regalo</h1>
@@ -1364,10 +1373,9 @@
     <button class="nav-item" data-screen="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9a1 1 0 0 0 1 1H9a1 1 0 0 0 1-1v-4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v4a1 1 0 0 0 1 1h2.5a1 1 0 0 0 1-1v-9"/></svg></span>Home</button>
     <button class="nav-item" data-screen="list"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg></span>Lista</button>
     <button class="nav-item" data-screen="search"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.35-4.35"/></svg></span>Cerca</button>
-    <button class="nav-item admin-only" data-screen="buoni" style="display:none"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 8h18"/><path d="M12 8v13"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8"/><path d="M16.5 8a2.5 2.5 0 0 0 0-5C14 3 12 8 12 8"/></svg></span>Buoni</button>
+    <button class="nav-item admin-only" data-screen="richieste" style="display:none"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H8l-4 3V5a1 1 0 0 1 1-1Z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg></span><span class="nav-badge hidden" id="navRichiesteBadge"></span>Richieste</button>
     <button class="nav-item admin-only" data-screen="mise" style="display:none"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v7a2 2 0 0 0 2 2v9"/><path d="M7 3v5"/><path d="M10 3v5"/><path d="M16 3c-1 0-2 1.5-2 4s1 4 2 4v10"/></svg></span>Mise</button>
     <button class="nav-item admin-only" data-screen="ordini" style="display:none"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7Z"/><path d="M8 7V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3"/></svg></span>Ordini</button>
-    <button class="nav-item fulladmin-only" data-screen="projects" style="display:none"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M12 20V4"/><path d="M20 20v-7"/><path d="M2 20h20"/></svg></span>Progetti</button>
     <button class="nav-item" data-screen="config"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-label" data-short="Opzioni">Impostazioni</span></button>
   </nav>
 
@@ -1412,16 +1420,16 @@
 <script src="js/slots.js?v=1795700000"></script>
 <script src="js/utils.js?v=1795700000"></script>
 <script src="js/db.js?v=1795700000"></script>
-<script src="js/config.js?v=1795956000"></script>
+<script src="js/config.js?v=1795967000"></script>
 <script src="js/bookings.js?v=1795700000"></script>
 <script src="js/buoni.js?v=1795700000"></script>
 <script src="js/piantina.js?v=1795700000"></script>
 <script src="js/stats.js?v=1795700000"></script>
 <script src="js/ods.js?v=1795700000"></script>
-<script src="js/ui.js?v=1795965000"></script>
-<script src="js/richieste.js?v=1795965000"></script>
+<script src="js/ui.js?v=1795967000"></script>
+<script src="js/richieste.js?v=1795967000"></script>
 <script src="js/piatti.js?v=1795955000"></script>
-<script src="js/app.js?v=1795965000"></script>
+<script src="js/app.js?v=1795967000"></script>
 <script src="js/modern.js?v=1795700000"></script>
 <script src="js/chef.js?v=1795700000"></script>
 </body>

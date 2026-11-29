@@ -1,80 +1,121 @@
 /**
  * richieste.js — "Richieste dal sito" (novembre 2026)
  *
- * Le richieste di prenotazione mandate dal modulo del sito stanno nella
- * tabella richieste_online (non in "prenotazioni": non occupano tavoli
- * finché qualcuno non le accetta). Riquadro nella Home:
- *  - "Accetta" apre il modulo della nuova prenotazione già compilato; al
- *    salvataggio la richiesta diventa accettata (con l'orario scelto) e il
- *    cliente riceve la notifica, se l'ha permessa;
- *  - "Rifiuta" chiede un messaggio per il cliente;
- *  - per le risposte date nelle ultime 24 ore c'è "Avvisa su WhatsApp", che
- *    apre WhatsApp con il messaggio già scritto (lo invia il personale).
+ * Le richieste di prenotazione del modulo del sito stanno nella tabella
+ * richieste_online (non in "prenotazioni": non occupano tavoli finché
+ * qualcuno non le accetta, ma tengono l'orario scelto sul sito).
+ * Sezione "Richieste" nella barra in basso, con il numero di quelle a cui
+ * rispondere; nella Home un avviso se ce ne sono.
+ *  - "Chiama": per accordarsi con il cliente (es. un altro orario);
+ *  - "Accetta": apre la nuova prenotazione già compilata con l'orario
+ *    chiesto; al salvataggio la richiesta diventa accettata e il cliente
+ *    riceve la notifica, se l'ha permessa;
+ *  - "Rifiuta": chiede un messaggio per il cliente;
+ *  - "WhatsApp": messaggio già scritto nella lingua del cliente.
  */
 const Richieste = {
   URL: SUPABASE_URL + '/rest/v1/richieste_online',
   FN: SUPABASE_URL + '/functions/v1/richiesta-tavolo',
+  GIORNI_STORICO: 7,
   _list: [],
   _lastFetch: 0,
-  _loading: false,
+  _loading: null,
   pending: null, // richiesta che si sta accettando (modulo prenotazione aperto)
 
-  async load(force) {
-    if (!DB.canEdit() || this._loading) return;
-    if (!force && Date.now() - this._lastFetch < 20000) { this.render(); return; }
-    this._loading = true;
-    try {
-      const ieri = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-      const sel = 'id,created_at,nome,telefono,email,giorno,servizio,persone,navetta,note,lingua,stato,ora,risposta,deciso_da,deciso_il,prenotazione_id,token';
-      const res = await fetch(this.URL + '?select=' + sel + '&or=(stato.eq.nuova,deciso_il.gte.' + encodeURIComponent(ieri) + ')&order=created_at.asc');
-      if (res.ok) { this._list = await res.json(); this._lastFetch = Date.now(); }
-    } catch (e) { console.warn('Richieste.load:', e.message); }
-    this._loading = false;
-    this.render();
+  load(force) {
+    if (!DB.canEdit()) { this._list = []; this.render(); return Promise.resolve(); }
+    if (this._loading) return this._loading;
+    if (!force && Date.now() - this._lastFetch < 20000) { this.render(); return Promise.resolve(); }
+    const da = new Date(Date.now() - this.GIORNI_STORICO * 24 * 3600 * 1000).toISOString();
+    const sel = 'id,created_at,nome,telefono,email,giorno,servizio,persone,navetta,note,lingua,stato,ora,risposta,deciso_da,deciso_il,prenotazione_id';
+    this._loading = fetch(this.URL + '?select=' + sel + '&or=(stato.eq.nuova,deciso_il.gte.' + encodeURIComponent(da) + ')&order=created_at.asc')
+      .then(res => res.ok ? res.json() : null)
+      .then(rows => { if (rows) { this._list = rows; this._lastFetch = Date.now(); } })
+      .catch(e => console.warn('Richieste.load:', e.message))
+      .then(() => { this._loading = null; this.render(); });
+    return this._loading;
   },
 
   nuove() { return this._list.filter(r => r.stato === 'nuova'); },
 
-  /* -------------------------------- Riquadro -------------------------------- */
+  /* ------------------------- Numero, avviso, sezione ------------------------- */
   render() {
+    const n = this.nuove().length;
+    const badge = document.getElementById('navRichiesteBadge');
+    if (badge) { badge.textContent = n > 9 ? '9+' : String(n); badge.classList.toggle('hidden', !n); }
+
+    // Home: solo un avviso, la lista sta nella sezione
     const card = document.getElementById('dashWebRequestsCard');
-    if (!card) return;
-    const nuove = this.nuove();
-    const decise = this._list.filter(r => r.stato !== 'nuova').sort((a, b) => (b.deciso_il || '').localeCompare(a.deciso_il || ''));
-    if (!DB.canEdit() || (!nuove.length && !decise.length)) { card.classList.add('hidden'); return; }
-    card.classList.remove('hidden');
+    if (card) {
+      if (!n || !DB.canEdit()) card.classList.add('hidden');
+      else {
+        card.classList.remove('hidden');
+        card.innerHTML = '<button type="button" class="wr-alert" id="wrAlertBtn"><span>📩 <strong>' + n + '</strong> ' +
+          (n === 1 ? 'richiesta dal sito da rispondere' : 'richieste dal sito da rispondere') + '</span><span aria-hidden="true">›</span></button>';
+        document.getElementById('wrAlertBtn').addEventListener('click', () => UI.showScreen('richieste'));
+      }
+    }
+    if (UI.state && UI.state.currentScreen === 'richieste') this.renderScreen();
+  },
+
+  renderScreen() {
+    const box = document.getElementById('richiesteList');
+    if (!box) return;
     const esc = (s) => UI.escapeHTML(s == null ? '' : String(s));
-    const quando = (r) => UI.dateLabel(r.giorno) + ' · ' + (r.servizio === 'lunch' ? 'Pranzo' : 'Cena');
-    let html = '<h3>📩 Richieste dal sito' + (nuove.length ? ' <span class="wr-count">' + nuove.length + '</span>' : '') + '</h3>';
-    nuove.forEach(r => {
-      html += '<div class="wr-row" data-id="' + r.id + '">' +
-        '<div class="wr-main"><strong>' + esc(r.nome) + '</strong> · ' + r.persone + ' pers.' +
-          '<div class="wr-meta">' + esc(quando(r)) + (r.navetta ? ' · 🚐 navetta' : '') + '</div>' +
-          '<div class="wr-meta"><a href="tel:' + esc(r.telefono.replace(/[^\d+]/g, '')) + '">' + esc(r.telefono) + '</a>' + (r.lingua !== 'it' ? ' · ' + r.lingua.toUpperCase() : '') + '</div>' +
+    const nuove = this.nuove().slice().sort((a, b) => (a.giorno + (a.ora || '')).localeCompare(b.giorno + (b.ora || '')));
+    const decise = this._list.filter(r => r.stato !== 'nuova').sort((a, b) => (b.deciso_il || '').localeCompare(a.deciso_il || ''));
+    const quando = (r) => {
+      const d = UI.dateLabel(r.giorno);
+      return d.charAt(0).toUpperCase() + d.slice(1) + ' · ' + (r.servizio === 'lunch' ? 'Pranzo' : 'Cena') + (r.ora ? ' · ' + r.ora : '');
+    };
+    const tel = (r) => String(r.telefono || '').replace(/[^\d+]/g, '');
+    const arrivata = (r) => {
+      const min = Math.round((Date.now() - new Date(r.created_at).getTime()) / 60000);
+      if (min < 1) return 'adesso';
+      if (min < 60) return min + ' min fa';
+      if (min < 24 * 60) return Math.round(min / 60) + ' h fa';
+      return new Date(r.created_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+    };
+
+    let html = '';
+    if (!nuove.length) {
+      html += '<div class="wr-empty"><strong>Nessuna richiesta da rispondere</strong><span>Quando un cliente prenota dal sito, la richiesta compare qui e ricevi una notifica.</span></div>';
+    } else {
+      html += '<h2 class="wr-section">Da rispondere · ' + nuove.length + '</h2>';
+      nuove.forEach(r => {
+        html += '<article class="wr-card wr-new" data-id="' + r.id + '">' +
+          '<div class="wr-head"><strong class="wr-name">' + esc(r.nome) + '</strong><span class="wr-when">arrivata ' + esc(arrivata(r)) + '</span></div>' +
+          '<div class="wr-what">' + esc(quando(r)) + ' · <strong>' + r.persone + ' pers.</strong></div>' +
+          '<div class="wr-tags">' + (r.navetta ? '<span class="wr-tag">🚐 Navetta</span>' : '') + (r.lingua !== 'it' ? '<span class="wr-tag">' + esc(r.lingua.toUpperCase()) + '</span>' : '') + '</div>' +
           (r.note ? '<div class="wr-note">' + esc(r.note) + '</div>' : '') +
-        '</div>' +
-        '<div class="wr-actions">' +
-          '<button type="button" class="wr-btn wr-ok" data-act="accetta">Accetta</button>' +
-          '<button type="button" class="wr-btn wr-ko" data-act="rifiuta">Rifiuta</button>' +
-        '</div>' +
-      '</div>';
-    });
-    if (decise.length) {
-      html += '<div class="wr-sub">Risposte date (ultime 24 ore)</div>';
-      decise.forEach(r => {
-        const ok = r.stato === 'accettata';
-        html += '<div class="wr-row wr-done" data-id="' + r.id + '">' +
-          '<div class="wr-main"><strong>' + (ok ? '✅ ' : '✖️ ') + esc(r.nome) + '</strong> · ' + r.persone + ' pers.' +
-            '<div class="wr-meta">' + esc(quando(r)) + (ok && r.ora ? ' · ' + esc(r.ora) : '') + (r.deciso_da ? ' · ' + esc(r.deciso_da) : '') + '</div>' +
+          '<a class="wr-call" href="tel:' + esc(tel(r)) + '">📞 Chiama ' + esc(r.telefono) + '</a>' +
+          '<div class="wr-actions">' +
+            '<button type="button" class="wr-btn wr-ok" data-act="accetta">Accetta</button>' +
+            '<button type="button" class="wr-btn wr-ko" data-act="rifiuta">Rifiuta</button>' +
           '</div>' +
-          '<div class="wr-actions"><a class="wr-btn wr-wa" target="_blank" rel="noopener" href="' + esc(this.whatsappLink(r)) + '">WhatsApp</a></div>' +
-        '</div>';
+        '</article>';
       });
     }
-    card.innerHTML = html;
-    card.querySelectorAll('.wr-row [data-act]').forEach(btn => {
+    if (decise.length) {
+      html += '<h2 class="wr-section">Risposte date · ultimi ' + this.GIORNI_STORICO + ' giorni</h2>';
+      decise.forEach(r => {
+        const ok = r.stato === 'accettata';
+        html += '<article class="wr-card wr-done" data-id="' + r.id + '">' +
+          '<div class="wr-head"><strong class="wr-name">' + (ok ? '✅ ' : '✖️ ') + esc(r.nome) + '</strong>' +
+            '<span class="wr-when">' + (ok ? 'Accettata' : 'Rifiutata') + (r.deciso_da ? ' da ' + esc(r.deciso_da) : '') + '</span></div>' +
+          '<div class="wr-what">' + esc(quando(r)) + ' · ' + r.persone + ' pers.</div>' +
+          (!ok && r.risposta ? '<div class="wr-note">' + esc(r.risposta) + '</div>' : '') +
+          '<div class="wr-actions">' +
+            '<a class="wr-btn wr-tel" href="tel:' + esc(tel(r)) + '">📞 Chiama</a>' +
+            '<a class="wr-btn wr-wa" target="_blank" rel="noopener" href="' + esc(this.whatsappLink(r)) + '">WhatsApp</a>' +
+          '</div>' +
+        '</article>';
+      });
+    }
+    box.innerHTML = html;
+    box.querySelectorAll('[data-act]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const r = this._list.find(x => x.id === btn.closest('.wr-row').dataset.id);
+        const r = this._list.find(x => x.id === btn.closest('.wr-card').dataset.id);
         if (!r) return;
         if (btn.dataset.act === 'accetta') this.accept(r); else this.reject(r);
       });
@@ -85,7 +126,7 @@ const Richieste = {
   accept(r) {
     const note = ['🌐 Richiesta dal sito', r.navetta ? '🚐 Navetta richiesta' : '', r.note].filter(Boolean).join(' · ');
     UI.openNewForm({
-      name: r.nome, phone: r.telefono, people: r.persone, date: r.giorno, service: r.servizio,
+      name: r.nome, phone: r.telefono, people: r.persone, date: r.giorno, service: r.servizio, time: r.ora || undefined,
       notes: note, webRequest: r, formTitle: 'Richiesta dal sito · ' + r.nome,
     });
   },
@@ -95,17 +136,17 @@ const Richieste = {
     const r = this.pending;
     this.pending = null;
     if (!r) return;
-    const ok = await this._decide(r, { stato: 'accettata', ora: data.time || '', prenotazione_id: bookingId, risposta: '' });
-    if (ok) UI.toast('Richiesta dal sito accettata' + (ok.inviato ? ' · il cliente è stato avvisato ✓' : ' · avvisalo su WhatsApp dal riquadro'));
+    const ok = await this._decide(r, { stato: 'accettata', ora: data.time || r.ora || '', prenotazione_id: bookingId, risposta: '' });
+    if (ok) UI.toast('Richiesta dal sito accettata' + (ok.inviato ? ' · il cliente è stato avvisato ✓' : ' · avvisalo su WhatsApp da Richieste'));
   },
 
   /* -------------------------------- Rifiuta -------------------------------- */
   async reject(r) {
-    const msg = prompt('Rifiutare la richiesta di ' + r.nome + ' (' + UI.dateLabel(r.giorno) + ')?\n\nMessaggio per il cliente (puoi modificarlo):',
+    const msg = prompt('Rifiutare la richiesta di ' + r.nome + ' (' + UI.dateLabel(r.giorno) + (r.ora ? ' ' + r.ora : '') + ')?\n\nMessaggio per il cliente (puoi modificarlo):',
       'Siamo spiacenti, per quella data siamo al completo. Chiamaci allo 0165 74379 per trovare un altro giorno.');
     if (msg === null) return;
     const ok = await this._decide(r, { stato: 'rifiutata', risposta: msg.trim().slice(0, 400) });
-    if (ok) UI.toast('Richiesta rifiutata' + (ok.inviato ? ' · il cliente è stato avvisato ✓' : ' · avvisalo su WhatsApp dal riquadro'));
+    if (ok) UI.toast('Richiesta rifiutata' + (ok.inviato ? ' · il cliente è stato avvisato ✓' : ' · avvisalo su WhatsApp'));
   },
 
   async _decide(r, patch) {
@@ -164,9 +205,12 @@ const Richieste = {
           (r.navetta ? ' Pour la navette, dites-nous où venir vous chercher.' : '') + ' À bientôt ! Lou Tchappé',
         ko: 'Bonjour ' + nome + ', merci pour votre demande. Malheureusement nous sommes complets ' + giorno + '. Appelez-nous au +39 0165 74379 pour un autre jour. Lou Tchappé',
       },
-    }[r.lingua] || null;
-    const testi = T || { ok: '', ko: '' };
-    return 'https://wa.me/' + n + '?text=' + encodeURIComponent(r.stato === 'accettata' ? testi.ok : testi.ko);
+    }[r.lingua] || { ok: '', ko: '' };
+    return 'https://wa.me/' + n + '?text=' + encodeURIComponent(r.stato === 'accettata' ? T.ok : T.ko);
   },
 };
 window.Richieste = Richieste;
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('richiesteRefreshBtn')?.addEventListener('click', () => Richieste.load(true));
+});

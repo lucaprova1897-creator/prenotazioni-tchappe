@@ -88,6 +88,7 @@ const UI = {
     if (screenName === 'readonly') this.renderReadOnlyView();
     if (screenName === 'buoni') { UI.renderBuoni(document.getElementById('buoniSearchInput')?.value || ''); }
     if (screenName === 'mise') this.renderMise();
+    if (screenName === 'richieste' && typeof Richieste !== 'undefined') Richieste.load(true);
     if (screenName === 'ordini') this.renderOrdini();
     if (screenName === 'buono-form') {}
     if (screenName === 'stats') this.renderStats();
@@ -6670,6 +6671,15 @@ const UI = {
     Config.save({
       tablesIndoor: Number(document.getElementById('cfgTablesIndoor').value) || 0,
       tablesOutdoor: Number(document.getElementById('cfgTablesOutdoor').value) || 0,
+      services: {
+        lunch: { label: 'Pranzo', start: document.getElementById('cfgLunchStart').value, end: document.getElementById('cfgLunchEnd').value },
+        dinner: { label: 'Cena', start: document.getElementById('cfgDinnerStart').value, end: document.getElementById('cfgDinnerEnd').value },
+      },
+      slotDurationMinutes: Number(document.getElementById('cfgSlotDuration').value) || 15,
+      maxBookingsPerSlot: Number(document.getElementById('cfgMaxPerSlot').value) || 1,
+    });
+    // orari e limiti valgono per tutti i dispositivi e per il sito
+    SharedTables.saveBookingRules({
       services: {
         lunch: { label: 'Pranzo', start: document.getElementById('cfgLunchStart').value, end: document.getElementById('cfgLunchEnd').value },
         dinner: { label: 'Cena', start: document.getElementById('cfgDinnerStart').value, end: document.getElementById('cfgDinnerEnd').value },
