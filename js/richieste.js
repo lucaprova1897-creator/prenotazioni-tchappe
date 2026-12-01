@@ -11,7 +11,9 @@
  *    chiesto; al salvataggio la richiesta diventa accettata e il cliente
  *    riceve la notifica, se l'ha permessa;
  *  - "Rifiuta": chiede un messaggio per il cliente;
- *  - "WhatsApp": messaggio già scritto nella lingua del cliente.
+ *  - dopo "Salva" (accetta, con il tavolo assegnato) o "Rifiuta" si apre
+ *    da solo WhatsApp con il messaggio già scritto per il cliente;
+ *  - "WhatsApp" (nelle risposte date): per rimandare il messaggio.
  */
 const Richieste = {
   URL: SUPABASE_URL + '/rest/v1/richieste_online',
@@ -144,8 +146,9 @@ const Richieste = {
     const r = this.pending;
     this.pending = null;
     if (!r) return;
+    r.zona = this.zonaDi(data.tablesAssigned); // per dire nel messaggio dove sta il tavolo
     const ok = await this._decide(r, { stato: 'accettata', ora: data.time || r.ora || '', prenotazione_id: bookingId, risposta: '' });
-    if (ok) UI.toast('Richiesta dal sito accettata' + (ok.inviato ? ' · il cliente è stato avvisato ✓' : ' · avvisalo su WhatsApp da Richieste'));
+    if (ok) UI.toast('Richiesta dal sito accettata · invia il messaggio su WhatsApp');
   },
 
   /* -------------------------------- Rifiuta -------------------------------- */
@@ -154,7 +157,7 @@ const Richieste = {
       'Siamo spiacenti, per quella data siamo al completo. Chiamaci allo 0165 74379 per trovare un altro giorno.');
     if (msg === null) return;
     const ok = await this._decide(r, { stato: 'rifiutata', risposta: msg.trim().slice(0, 400) });
-    if (ok) UI.toast('Richiesta rifiutata' + (ok.inviato ? ' · il cliente è stato avvisato ✓' : ' · avvisalo su WhatsApp'));
+    if (ok) UI.toast('Richiesta rifiutata · invia il messaggio su WhatsApp');
   },
 
   async _decide(r, patch) {
@@ -172,9 +175,13 @@ const Richieste = {
         await this.load(true);
         return null;
       }
+      // Decisione salvata: si apre subito WhatsApp con il messaggio già
+      // scritto (prima delle altre attese, finché il telefono considera
+      // ancora valido il tocco su "Salva" / "Rifiuta")
+      this.openWhatsApp(Object.assign({}, r, body, rows[0]));
       let esito = { inviato: false };
       try {
-        const a = await fetch(this.FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ azione: 'avvisa', id: r.id }) });
+        const a = await fetch(this.FN, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ azione: 'avvisa', id: r.id }) });
         if (a.ok) esito = await a.json();
       } catch (e) { /* la notifica è un di più: la decisione è salvata */ }
       await this.load(true);
@@ -210,7 +217,56 @@ const Richieste = {
   },
 
   /* -------------------------------- WhatsApp -------------------------------- */
+  // Apre WhatsApp con il messaggio per il cliente. Se il browser blocca la
+  // nuova finestra: sul telefono si va direttamente a WhatsApp, sul computer
+  // un avviso ricorda il tasto "WhatsApp" nella lista delle richieste.
+  openWhatsApp(r) {
+    const link = this.whatsappLink(r);
+    let w = null;
+    try { w = window.open(link, '_blank'); } catch (e) { w = null; }
+    if (w) { try { w.opener = null; } catch (e) { /* va bene lo stesso */ } return; }
+    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) { window.location.href = link; return; }
+    setTimeout(() => UI.toast('Il browser ha bloccato WhatsApp: usa il tasto "WhatsApp" in Richieste', 'warning'), 1200);
+  },
+
+  // Sala del tavolo assegnato: 'interno', 'giardino' o 'gazebo' (dal nome
+  // della sala in piantina; se il nome non dice nulla, conta l'ordine:
+  // prima sala interno, seconda giardino, terza gazebo). '' se non si sa.
+  zonaDi(tavoli) {
+    const primo = String(tavoli || '').split(',')[0].trim();
+    if (!primo || typeof SharedTables === 'undefined') return '';
+    const zone = SharedTables.getZones();
+    const zona = zone.find(z => (SharedTables.getTablesForZone(z) || []).map(String).includes(primo));
+    if (!zona) return '';
+    const n = zona.toLowerCase();
+    if (n.includes('gazebo')) return 'gazebo';
+    if (n.includes('giardino') || n.includes('ester') || n.includes('dehor')) return 'giardino';
+    if (n.includes('intern') || n.includes('sala')) return 'interno';
+    return ['interno', 'giardino', 'gazebo'][zone.indexOf(zona)] || '';
+  },
+
   whatsappLink(r) {
+    // per il tasto "WhatsApp" delle risposte date: la sala si ricava dalla prenotazione creata
+    if (r.zona === undefined && r.prenotazione_id && typeof Bookings !== 'undefined' && Bookings.getById) {
+      const b = Bookings.getById(r.prenotazione_id);
+      r = Object.assign({}, r, { zona: b ? this.zonaDi(b.tablesAssigned) : '' });
+    }
+    const DOVE = {
+      it: { interno: ' Il tavolo è all\'interno.', giardino: ' Il tavolo è all\'esterno, in giardino.', gazebo: ' Il tavolo è all\'esterno, nel gazebo riparato.' },
+      en: { interno: ' Your table is indoors.', giardino: ' Your table is outdoors, in the garden.', gazebo: ' Your table is outdoors, in our sheltered gazebo.' },
+      fr: { interno: ' Votre table est à l\'intérieur.', giardino: ' Votre table est à l\'extérieur, dans le jardin.', gazebo: ' Votre table est à l\'extérieur, sous notre gazebo abrité.' },
+    };
+    const dove = ((DOVE[r.lingua] || DOVE.it)[r.zona]) || '';
+    // come arrivare e dove lasciare l'auto (solo nel messaggio di conferma)
+    const MAPPA = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Ristorante Lou Tchappé, Lillaz, Cogne');
+    const ARRIVO = {
+      it: '\n\n📍 Ci trovate in Frazione Lillaz 126, Cogne: ' + MAPPA +
+        '\n🅿️ Il parcheggio riservato ai clienti ha pochi posti: se è al completo, poco distante c\'è un parcheggio pubblico.\n\n',
+      en: '\n\n📍 You will find us at Frazione Lillaz 126, Cogne: ' + MAPPA +
+        '\n🅿️ Our guest car park has only a few spaces: if it is full, there is a public car park a short distance away.\n\n',
+      fr: '\n\n📍 Vous nous trouverez à Frazione Lillaz 126, Cogne : ' + MAPPA +
+        '\n🅿️ Notre parking clients a peu de places : s\'il est complet, un parking public se trouve à peu de distance.\n\n',
+    };
     let n = String(r.telefono || '').replace(/[^\d+]/g, '');
     if (n.startsWith('+')) n = n.slice(1);
     else if (n.startsWith('00')) n = n.slice(2);
@@ -221,18 +277,18 @@ const Richieste = {
     const nome = (r.nome || '').split(' ')[0];
     const T = {
       it: {
-        ok: 'Buongiorno ' + nome + ', confermiamo il tavolo per ' + r.persone + ' persone ' + giorno + (r.ora ? ' alle ' + r.ora : '') + '.' +
-          (r.navetta ? ' Per la navetta ci accordiamo sul punto di ritrovo: ci scriva da dove partite.' : '') + ' A presto! Lou Tchappé',
+        ok: 'Buongiorno ' + nome + ', confermiamo il tavolo per ' + r.persone + ' persone ' + giorno + (r.ora ? ' alle ' + r.ora : '') + '.' + dove +
+          (r.navetta ? ' Per la navetta ci accordiamo sul punto di ritrovo: ci scriva da dove partite.' : '') + ARRIVO.it + 'A presto! Lou Tchappé',
         ko: 'Buongiorno ' + nome + ', grazie per la richiesta. ' + (r.risposta || 'Purtroppo per quella data siamo al completo.') + ' Lou Tchappé',
       },
       en: {
-        ok: 'Hello ' + nome + ', your table for ' + r.persone + ' is confirmed for ' + giorno + (r.ora ? ' at ' + r.ora : '') + '.' +
-          (r.navetta ? ' For the shuttle, just let us know where to pick you up.' : '') + ' See you soon! Lou Tchappé',
+        ok: 'Hello ' + nome + ', your table for ' + r.persone + ' is confirmed for ' + giorno + (r.ora ? ' at ' + r.ora : '') + '.' + dove +
+          (r.navetta ? ' For the shuttle, just let us know where to pick you up.' : '') + ARRIVO.en + 'See you soon! Lou Tchappé',
         ko: 'Hello ' + nome + ', thank you for your request. Unfortunately we are fully booked on ' + giorno + '. Please call us on +39 0165 74379 for another day. Lou Tchappé',
       },
       fr: {
-        ok: 'Bonjour ' + nome + ', votre table pour ' + r.persone + ' personnes est confirmée ' + giorno + (r.ora ? ' à ' + r.ora : '') + '.' +
-          (r.navetta ? ' Pour la navette, dites-nous où venir vous chercher.' : '') + ' À bientôt ! Lou Tchappé',
+        ok: 'Bonjour ' + nome + ', votre table pour ' + r.persone + ' personnes est confirmée ' + giorno + (r.ora ? ' à ' + r.ora : '') + '.' + dove +
+          (r.navetta ? ' Pour la navette, dites-nous où venir vous chercher.' : '') + ARRIVO.fr + 'À bientôt ! Lou Tchappé',
         ko: 'Bonjour ' + nome + ', merci pour votre demande. Malheureusement nous sommes complets ' + giorno + '. Appelez-nous au +39 0165 74379 pour un autre jour. Lou Tchappé',
       },
     }[r.lingua] || { ok: '', ko: '' };

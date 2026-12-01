@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Prenotazioni">
-<link rel="stylesheet" href="css/styles.css?v=1795700000">
+<link rel="stylesheet" href="css/styles.css?v=1796004000">
 <link rel="stylesheet" href="css/modern.css?v=1795969000">
 <link rel="stylesheet" href="css/chef.css?v=1795700000">
 </head>
@@ -271,290 +271,276 @@
 
   <!-- ===================== IMPOSTAZIONI ===================== -->
   <section class="screen" id="screen-config">
-    <div class="topbar"><h1>Impostazioni</h1></div>
+    <div class="topbar">
+      <button class="icon-btn hidden" id="cfgBackBtn" type="button" title="Indietro" aria-label="Torna alle impostazioni">‹</button>
+      <h1 id="cfgTitle">Impostazioni</h1>
+    </div>
     <div class="config-content">
 
       <!-- Sezione riservata: chi non è admin pieno (o non ha ancora
-           sbloccato con PIN) vede questa invece delle sezioni vere.
-           Sparisce da sola una volta sbloccata, senza ricaricare la pagina. -->
+      sbloccato con PIN) vede questa invece delle sezioni vere.
+      Sparisce da sola una volta sbloccata, senza ricaricare la pagina. -->
       <div class="config-section admin-locked-card hidden" id="cfgAdminLockedCard">
-        <div class="admin-locked-icon">🔒</div>
-        <h3>Sezione riservata</h3>
-        <p style="font-size:13px;color:var(--color-ink-soft);margin-bottom:14px">
-          Zone e tavoli, editor piantina, PIN dipendenti e Statistiche sono visibili solo a Luca e Davy — o a chi sblocca temporaneamente con il loro PIN.
-        </p>
-        <button class="save-btn" id="cfgAdminUnlockBtn" type="button">🔓 Sblocca con PIN</button>
+      <div class="admin-locked-icon">🔒</div>
+      <h3>Sezione riservata</h3>
+      <p style="font-size:13px;color:var(--color-ink-soft);margin-bottom:14px">
+      Zone e tavoli, editor piantina, PIN dipendenti e Statistiche sono visibili solo a Luca e Davy — o a chi sblocca temporaneamente con il loro PIN.
+      </p>
+      <button class="save-btn" id="cfgAdminUnlockBtn" type="button">🔓 Sblocca con PIN</button>
       </div>
 
-      <!-- ===== CATEGORIA: Sala e Prenotazioni ===== -->
-      <details class="settings-category" open>
-        <summary>🍽️ Sala e Prenotazioni</summary>
-        <div class="settings-category-body">
+      <!-- Impostazioni (dicembre 2026): un elenco di voci, ognuna apre la sua
+           pagina. Le voci che una persona non può usare non compaiono
+           (UI.cfgRefreshRows). Le sezioni dentro sono quelle di sempre. -->
+      <nav class="cfg-home" id="cfgHome" aria-label="Impostazioni">
+        <button type="button" class="cfg-row" data-cfg="chiusure"><span class="cfg-ico" aria-hidden="true">🚫</span><span class="cfg-txt"><b>Chiusure</b><small>Giorni e periodi di chiusura, zone chiuse</small></span><span class="cfg-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="cfg-row" data-cfg="sito"><span class="cfg-ico" aria-hidden="true">🌐</span><span class="cfg-txt"><b>Sito internet e menù</b><small>Avviso, orari, foto, menù di Canva</small></span><span class="cfg-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="cfg-row" data-cfg="sala"><span class="cfg-ico" aria-hidden="true">🪑</span><span class="cfg-txt"><b>Sala e tavoli</b><small>Zone, tavoli e piantina della sala</small></span><span class="cfg-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="cfg-row" data-cfg="orari"><span class="cfg-ico" aria-hidden="true">🕒</span><span class="cfg-txt"><b>Orari e prenotazioni</b><small>Orari dei servizi e limiti per orario</small></span><span class="cfg-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="cfg-row" data-cfg="squadra"><span class="cfg-ico" aria-hidden="true">👥</span><span class="cfg-txt"><b>Squadra e accessi</b><small>PIN, cuochi, tablet d'ingresso, sicurezza</small></span><span class="cfg-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="cfg-row" data-cfg="notifiche"><span class="cfg-ico" aria-hidden="true">🔔</span><span class="cfg-txt"><b>Notifiche</b><small>Avvisi su questo dispositivo</small></span><span class="cfg-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="cfg-row" data-cfg="stats"><span class="cfg-ico" aria-hidden="true">📊</span><span class="cfg-txt"><b>Statistiche</b><small>Coperti, no-show, orari di punta, clienti abituali</small></span><span class="cfg-chev" aria-hidden="true">›</span></button>
+        <button type="button" class="cfg-row" data-cfg="account"><span class="cfg-ico" aria-hidden="true">👤</span><span class="cfg-txt"><b>Il mio account</b><small>Chi sei, cambia operatore, esci</small></span><span class="cfg-chev" aria-hidden="true">›</span></button>
+      </nav>
 
-          <div id="cfgFullAdminSection">
-          <div class="config-section">
-            <h3>Tavoli</h3>
-            <div class="config-row"><label>Tavoli interni</label><input type="number" min="0" class="config-number-input" id="cfgTablesIndoor"></div>
-            <div class="config-row"><label>Tavoli esterni</label><input type="number" min="0" class="config-number-input" id="cfgTablesOutdoor"></div>
-          </div>
-          <div class="config-section">
-            <h3>Orari</h3>
-            <div class="config-row"><label>Pranzo dalle</label><input type="time" class="config-time-input" id="cfgLunchStart"></div>
-            <div class="config-row"><label>Pranzo alle</label><input type="time" class="config-time-input" id="cfgLunchEnd"></div>
-            <div class="config-row"><label>Cena dalle</label><input type="time" class="config-time-input" id="cfgDinnerStart"></div>
-            <div class="config-row"><label>Cena alle</label><input type="time" class="config-time-input" id="cfgDinnerEnd"></div>
-          </div>
-          <div class="config-section">
-            <h3>Slot e limiti</h3>
-            <div class="config-row"><label>Durata slot (min)</label><input type="number" min="5" step="5" class="config-number-input" id="cfgSlotDuration"></div>
-            <div class="config-row"><label>Max prenotazioni per slot</label><input type="number" min="1" class="config-number-input" id="cfgMaxPerSlot"></div>
-          </div>
-          </div>
+      <div class="cfg-page" data-cfg-page="chiusure" data-title="Chiusure" hidden>
+        <p class="cfg-page-note">Le chiusure decise qui bloccano le prenotazioni e compaiono da sole sul sito, solo con le date (si può spegnere in Sito internet).</p>
 
-          <!-- Gestione zone + tavoli condivisa (solo admin) -->
-          <div class="config-section" id="cfgZoneTavoliSection">
-            <h3>Zone e tavoli (condivisi)</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Aggiungi le zone del tuo ristorante e i tavoli in ciascuna. Le modifiche si vedono su tutti i dispositivi.
-            </p>
-
-            <div id="cfgZoneTavoliList">
-              <!-- popolato via JS -->
-            </div>
-
-            <button class="zone-add-btn" id="cfgAddZoneBtn" type="button">
-              ＋ Aggiungi zona
-            </button>
-
-            <button class="save-btn" id="cfgZoneTavoliSaveBtn" style="height:48px;font-size:15px;margin-top:12px">
-              Salva tutto
-            </button>
-            <div class="config-save-confirm" id="cfgZoneTavoliConfirm">✓ Zone e tavoli aggiornati</div>
-          </div>
-
-          <!-- Editor piantina (solo desktop, admin) -->
-          <div class="config-section piantina-editor-section" id="cfgPiantinaSection" style="display:none">
-            <h3>Piantina sala</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Trascina i tavoli per posizionarli. La disposizione si vede su tutti i dispositivi.
-            </p>
-            <div class="piantina-card" id="cfgPiantinaBox"></div>
-          </div>
-
-          <!-- Chiusure — visibile e modificabile da chi può modificare (admin/staff) -->
-          <div class="config-section admin-only" id="cfgClosuresSection" style="display:none">
-            <h3>🚫 Giorni e periodi di chiusura</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Un giorno, un periodo o un solo servizio in cui non si accettano prenotazioni — diverso da "pieno", qui è "non siamo aperti". Chi prova a prenotare in quel periodo viene bloccato, con lo stesso avviso mostrato anche allo chef.
-            </p>
-            <div id="cfgClosuresList"></div>
-            <div class="closure-form">
-              <div style="display:flex;gap:8px">
-                <input type="date" class="text-input" id="cfgClosureStart" placeholder="Da">
-                <input type="date" class="text-input" id="cfgClosureEnd" placeholder="A (facoltativo)">
-              </div>
-              <div class="service-toggle" id="cfgClosureServiceOptions" style="margin-top:8px">
-                <button type="button" class="service-btn active" data-service="all">Tutto il giorno</button>
-                <button type="button" class="service-btn" data-service="lunch">Solo pranzo</button>
-                <button type="button" class="service-btn" data-service="dinner">Solo cena</button>
-              </div>
-              <input type="text" class="text-input" id="cfgClosureReason" placeholder="Motivo (facoltativo, es. Ferie, Natale…)" style="margin-top:8px" autocomplete="off">
-              <button class="zone-add-btn" id="cfgAddClosureBtn" type="button" style="margin-top:8px">＋ Aggiungi chiusura</button>
-            </div>
-          </div>
-
-          <!-- Chiusure per singola zona — stessa idea di sopra, ma per una
-               zona precisa: utile per i periodi di stagione in cui es. il
-               giardino apre solo a pranzo o solo a cena -->
-          <div class="config-section admin-only" id="cfgZoneClosuresSection" style="display:none">
-            <h3>🌿 Apertura zone per servizio</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Per i periodi in cui una zona è aperta solo a pranzo o solo a cena (o chiusa del tutto per un periodo) — le altre zone restano prenotabili normalmente.
-            </p>
-            <div id="cfgZoneClosuresList"></div>
-            <div class="closure-form">
-              <select class="text-input" id="cfgZoneClosureZone" style="margin-bottom:8px"></select>
-              <div style="display:flex;gap:8px">
-                <input type="date" class="text-input" id="cfgZoneClosureStart" placeholder="Da">
-                <input type="date" class="text-input" id="cfgZoneClosureEnd" placeholder="A (facoltativo)">
-              </div>
-              <div class="service-toggle" id="cfgZoneClosureServiceOptions" style="margin-top:8px">
-                <button type="button" class="service-btn active" data-service="all">Tutto il giorno</button>
-                <button type="button" class="service-btn" data-service="lunch">Solo pranzo</button>
-                <button type="button" class="service-btn" data-service="dinner">Solo cena</button>
-              </div>
-              <input type="text" class="text-input" id="cfgZoneClosureReason" placeholder="Motivo (facoltativo, es. Bassa stagione)" style="margin-top:8px" autocomplete="off">
-              <button class="zone-add-btn" id="cfgAddZoneClosureBtn" type="button" style="margin-top:8px">＋ Aggiungi chiusura di zona</button>
-            </div>
-          </div>
-
-          <!-- Vini al calice: tolti (novembre 2026), la carta vini è gestita da Cantina360 -->
-
-          <!-- Menù sul QR code — pulsanti sulla pagina pubblica (lou-tchappe.netlify.app) -->
-          <div class="config-section admin-only" id="cfgMenuLinksSection" style="display:none">
-            <h3>📱 Menù sul QR code</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              I riquadri che i clienti vedono sulla pagina del QR, accanto alle proposte del giorno e alla carta dei vini (es. "Menu completo", "Menu di Capodanno"). Incolla il link di Canva: quando modifichi il menù su Canva, i clienti vedono subito la versione nuova. Un menù con le date (es. Capodanno) compare e sparisce da solo, e nel frattempo è in evidenza in alto.
-            </p>
-            <div id="cfgMenuLinksList"></div>
-            <div class="closure-form">
-              <input type="text" class="text-input" id="cfgMenuLinkTitle" placeholder="Nome del pulsante (es. Menu completo)" autocomplete="off" maxlength="60">
-              <input type="url" class="text-input" id="cfgMenuLinkUrl" placeholder="Link di Canva (https://…)" style="margin-top:8px" autocomplete="off" inputmode="url">
-              <div style="display:flex;gap:8px;margin-top:8px">
-                <input type="date" class="text-input" id="cfgMenuLinkStart" aria-label="Visibile dal (facoltativo)">
-                <input type="date" class="text-input" id="cfgMenuLinkEnd" aria-label="Visibile fino al (facoltativo)">
-              </div>
-              <p style="font-size:12px;color:var(--color-ink-soft);margin:4px 0 0">Date facoltative: lasciale vuote per un menù sempre visibile.</p>
-              <details style="margin-top:8px">
-                <summary style="font-size:13px;cursor:pointer">🌍 Versione in inglese e francese (facoltativa)</summary>
-                <p style="font-size:12px;color:var(--color-ink-soft);margin:8px 0 0">Chi sceglie l'inglese o il francese sulla pagina vede questo nome e apre questo menù. Lasciati vuoti, vede quelli italiani.</p>
-                <input type="text" class="text-input" id="cfgMenuLinkTitleEn" placeholder="🇬🇧 Nome in inglese (es. Full menu)" style="margin-top:8px" autocomplete="off" maxlength="60">
-                <input type="url" class="text-input" id="cfgMenuLinkUrlEn" placeholder="🇬🇧 Link di Canva del menù in inglese" style="margin-top:8px" autocomplete="off" inputmode="url">
-                <input type="text" class="text-input" id="cfgMenuLinkTitleFr" placeholder="🇫🇷 Nome in francese (es. Menu complet)" style="margin-top:12px" autocomplete="off" maxlength="60">
-                <input type="url" class="text-input" id="cfgMenuLinkUrlFr" placeholder="🇫🇷 Link di Canva del menù in francese" style="margin-top:8px" autocomplete="off" inputmode="url">
-              </details>
-              <button class="zone-add-btn" id="cfgAddMenuLinkBtn" type="button" style="margin-top:8px">＋ Aggiungi menù</button>
-            </div>
-          </div>
-
+        <!-- Chiusure — visibile e modificabile da chi può modificare (admin/staff) -->
+        <div class="config-section admin-only" id="cfgClosuresSection" style="display:none">
+        <h3>🚫 Giorni e periodi di chiusura</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Un giorno, un periodo o un solo servizio in cui non si accettano prenotazioni — diverso da "pieno", qui è "non siamo aperti". Chi prova a prenotare in quel periodo viene bloccato, con lo stesso avviso mostrato anche allo chef.
+        </p>
+        <div id="cfgClosuresList"></div>
+        <div class="closure-form">
+        <div style="display:flex;gap:8px">
+        <input type="date" class="text-input" id="cfgClosureStart" placeholder="Da">
+        <input type="date" class="text-input" id="cfgClosureEnd" placeholder="A (facoltativo)">
         </div>
-      </details>
-
-      <!-- ===== CATEGORIA: Squadra e Accessi ===== -->
-      <details class="settings-category">
-        <summary>👥 Squadra e Accessi</summary>
-        <div class="settings-category-body">
-
-          <div class="config-section">
-            <h3>Account</h3>
-            <div class="config-row">
-              <label>Ruolo attivo</label>
-              <span id="cfgRole" style="font-weight:700;color:var(--color-primary)"></span>
-            </div>
-            <div class="config-row hidden" id="cfgOperatorRow">
-              <label>Operatore attuale</label>
-              <span id="cfgOperatorName" style="font-weight:700"></span>
-            </div>
-            <button class="save-btn hidden" id="cfgSwitchOperatorBtn" style="background:var(--color-surface-alt);color:var(--color-ink);height:44px;font-size:14px;margin-top:8px">
-              🔄 Cambia operatore
-            </button>
-            <div class="config-row hidden" id="cfgDeviceRow">
-              <label>Dispositivo</label>
-              <span id="cfgDeviceName" style="font-weight:700"></span>
-            </div>
-            <button class="save-btn hidden" id="cfgEditDeviceBtn" style="background:var(--color-surface-alt);color:var(--color-ink);height:44px;font-size:14px;margin-top:8px">
-              📱 Modifica nome dispositivo
-            </button>
-            <button class="save-btn" id="logoutBtn" style="background:var(--color-surface-alt);color:var(--color-ink);height:48px;font-size:14px;margin-top:8px">
-              Esci (cambia account)
-            </button>
-          </div>
-
-          <!-- Nomi staff per il tablet condiviso (solo admin) -->
-          <div class="config-section" id="cfgStaffNamesSection" style="display:none">
-            <h3>Nomi staff (tablet condiviso)</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Elenco di nomi tra cui scegliere quando si usa l'accesso Staff condiviso (es. il tablet d'ingresso).
-            </p>
-            <div id="cfgStaffNamesList"></div>
-            <button class="zone-add-btn" id="cfgAddStaffNameBtn" type="button">＋ Aggiungi nome</button>
-          </div>
-
-          <!-- PIN amministratore — solo Luca/Davy, danno accesso admin pieno -->
-          <div class="config-section fulladmin-only" id="cfgAdminPinsSection" style="display:none">
-            <h3>👑 Il tuo PIN (accesso admin pieno)</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Il tuo PIN o password vero e proprio. È salvato cifrato sul server: qui non si può rileggere, solo sostituire scrivendone uno nuovo. Funziona sia per accedere normalmente sia per sbloccare le sezioni riservate da un altro dispositivo. Cambiandolo, quello precedente smette di funzionare.
-            </p>
-            <div id="cfgAdminPinsList"></div>
-            <button class="zone-add-btn" id="cfgAddAdminPinBtn" type="button">＋ Aggiungi PIN amministratore</button>
-          </div>
-
-          <!-- Sicurezza accessi — reset totale e codice tablet, solo Luca/Davy -->
-          <div class="config-section fulladmin-only" id="cfgSecuritySection" style="display:none">
-            <h3>🚨 Sicurezza accessi</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Disconnette ISTANTANEAMENTE chiunque sia collegato in questo momento, qualunque profilo stia usando — anche uno ormai eliminato. Tutti dovranno rifare il login da zero, te compreso.
-            </p>
-            <button class="btn-danger" id="cfgKickEveryoneBtn" type="button" style="width:100%">🚨 Disconnetti tutti adesso</button>
-            <label class="field-label" style="margin-top:16px;display:block">Codice di sblocco modifiche per il tablet d'ingresso</label>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin:4px 0">
-              Proposte del giorno, menu operai e mezza pensione sono in sola lettura per chi non ha un profilo admin o chef. Con questo codice, il tablet condiviso in sala può sbloccarli temporaneamente.
-            </p>
-            <input type="text" class="text-input" id="cfgTabletEditCodeInput" placeholder="Non ancora impostato" autocomplete="off" style="margin-top:4px">
-          </div>
-
-          <!-- PIN dipendenti — visibile e modificabile SOLO da Luca/Davy -->
-          <div class="config-section fulladmin-only" id="cfgEmployeePinsSection" style="display:none">
-            <h3>🔑 PIN dipendenti</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Un PIN o password personale per ogni dipendente — chi entra col proprio viene riconosciuto subito, senza dover scegliere "chi sei". Puoi cambiarlo in ogni momento (anche quelli storici, es. Andrea/Ivan) — visibile e modificabile solo da qui.
-            </p>
-            <div id="cfgEmployeePinsList"></div>
-            <button class="zone-add-btn" id="cfgAddEmployeePinBtn" type="button">＋ Aggiungi dipendente</button>
-          </div>
-
-          <!-- PIN cuochi — un profilo per cuoco (nome + PIN), come i
-               dipendenti sopra: non c'è più una password condivisa dello
-               chef, ognuno entra col proprio — visibile e modificabile
-               SOLO da Luca/Davy -->
-          <div class="config-section fulladmin-only" id="cfgChefPinsSection" style="display:none">
-            <h3>🍳 PIN cuochi</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Un profilo per ogni cuoco — nome e PIN personale, sola lettura più gestione dei menu del giorno. Niente più password unica condivisa: senza un profilo qui, un cuoco non può entrare.
-            </p>
-            <div id="cfgChefPinsList"></div>
-            <button class="zone-add-btn" id="cfgAddChefPinBtn" type="button">＋ Aggiungi cuoco</button>
-          </div>
-
-          <!-- Password condivisa tablet d'ingresso — visibile e modificabile SOLO da Luca/Davy -->
-          <div class="config-section fulladmin-only" id="cfgSharedPasswordSection" style="display:none">
-            <h3>📱 Password condivisa (tablet d'ingresso)</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Usata da chiunque acceda dal tablet condiviso in sala, chi entra sceglie poi "chi sei". A differenza dei PIN personali sopra, questa non identifica una persona precisa — cambiala se qualcuno che la conosceva non lavora più con voi.
-            </p>
-            <input type="text" class="text-input" id="cfgSharedPasswordInput" placeholder="Nuova password condivisa" autocomplete="off">
-            <button class="zone-add-btn" id="cfgSaveSharedPasswordBtn" type="button" style="margin-top:8px">Salva nuova password</button>
-          </div>
-
+        <div class="service-toggle" id="cfgClosureServiceOptions" style="margin-top:8px">
+        <button type="button" class="service-btn active" data-service="all">Tutto il giorno</button>
+        <button type="button" class="service-btn" data-service="lunch">Solo pranzo</button>
+        <button type="button" class="service-btn" data-service="dinner">Solo cena</button>
         </div>
-      </details>
-
-      <!-- ===== CATEGORIA: Notifiche ===== -->
-      <details class="settings-category">
-        <summary>🔔 Notifiche</summary>
-        <div class="settings-category-body">
-
-          <!-- Notifiche push — visibile a chi può modificare (admin/staff) -->
-          <div class="config-section admin-only" id="cfgPushSection" style="display:none">
-            <h3>🔔 Notifiche push</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px" id="cfgPushDesc">
-              Attivale su questo dispositivo per ricevere un avviso anche ad app chiusa — es. una prenotazione con una preparazione speciale, o una decisione dello chef su un piatto del giorno.
-            </p>
-            <button class="zone-add-btn" id="cfgPushToggleBtn" type="button">🔔 Attiva notifiche su questo dispositivo</button>
-          </div>
-
+        <input type="text" class="text-input" id="cfgClosureReason" placeholder="Motivo (facoltativo, es. Ferie, Natale…)" style="margin-top:8px" autocomplete="off">
+        <button class="zone-add-btn" id="cfgAddClosureBtn" type="button" style="margin-top:8px">＋ Aggiungi chiusura</button>
         </div>
-      </details>
-
-      <!-- ===== CATEGORIA: Dati ===== -->
-      <details class="settings-category">
-        <summary>📊 Dati</summary>
-        <div class="settings-category-body">
-
-          <!-- Statistiche (solo admin) -->
-          <div class="config-section" id="cfgStatsSection" style="display:none">
-            <h3>Statistiche</h3>
-            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
-              Coperti, no-show, orari di punta, clienti abituali e altro.
-            </p>
-            <button class="save-btn" id="cfgOpenStatsBtn" style="height:48px;font-size:15px">
-              📊 Apri statistiche
-            </button>
-          </div>
-
         </div>
-      </details>
+
+        <!-- Chiusure per singola zona — stessa idea di sopra, ma per una
+        zona precisa: utile per i periodi di stagione in cui es. il
+        giardino apre solo a pranzo o solo a cena -->
+        <div class="config-section admin-only" id="cfgZoneClosuresSection" style="display:none">
+        <h3>🌿 Apertura zone per servizio</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Per i periodi in cui una zona è aperta solo a pranzo o solo a cena (o chiusa del tutto per un periodo) — le altre zone restano prenotabili normalmente.
+        </p>
+        <div id="cfgZoneClosuresList"></div>
+        <div class="closure-form">
+        <select class="text-input" id="cfgZoneClosureZone" style="margin-bottom:8px"></select>
+        <div style="display:flex;gap:8px">
+        <input type="date" class="text-input" id="cfgZoneClosureStart" placeholder="Da">
+        <input type="date" class="text-input" id="cfgZoneClosureEnd" placeholder="A (facoltativo)">
+        </div>
+        <div class="service-toggle" id="cfgZoneClosureServiceOptions" style="margin-top:8px">
+        <button type="button" class="service-btn active" data-service="all">Tutto il giorno</button>
+        <button type="button" class="service-btn" data-service="lunch">Solo pranzo</button>
+        <button type="button" class="service-btn" data-service="dinner">Solo cena</button>
+        </div>
+        <input type="text" class="text-input" id="cfgZoneClosureReason" placeholder="Motivo (facoltativo, es. Bassa stagione)" style="margin-top:8px" autocomplete="off">
+        <button class="zone-add-btn" id="cfgAddZoneClosureBtn" type="button" style="margin-top:8px">＋ Aggiungi chiusura di zona</button>
+        </div>
+        </div>
+      </div>
+
+      <div class="cfg-page" data-cfg-page="sala" data-title="Sala e tavoli" hidden>
+        <div id="cfgFullAdminTavoli">
+        <div class="config-section">
+        <h3>Tavoli</h3>
+        <div class="config-row"><label>Tavoli interni</label><input type="number" min="0" class="config-number-input" id="cfgTablesIndoor"></div>
+        <div class="config-row"><label>Tavoli esterni</label><input type="number" min="0" class="config-number-input" id="cfgTablesOutdoor"></div>
+        </div>
+        </div>
+
+        <!-- Gestione zone + tavoli condivisa (solo admin) -->
+        <div class="config-section" id="cfgZoneTavoliSection">
+        <h3>Zone e tavoli (condivisi)</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Aggiungi le zone del tuo ristorante e i tavoli in ciascuna. Le modifiche si vedono su tutti i dispositivi.
+        </p>
+
+        <div id="cfgZoneTavoliList">
+        <!-- popolato via JS -->
+        </div>
+
+        <button class="zone-add-btn" id="cfgAddZoneBtn" type="button">
+        ＋ Aggiungi zona
+        </button>
+
+        <button class="save-btn" id="cfgZoneTavoliSaveBtn" style="height:48px;font-size:15px;margin-top:12px">
+        Salva tutto
+        </button>
+        <div class="config-save-confirm" id="cfgZoneTavoliConfirm">✓ Zone e tavoli aggiornati</div>
+        </div>
+
+        <!-- Editor piantina (solo desktop, admin) -->
+        <div class="config-section piantina-editor-section" id="cfgPiantinaSection" style="display:none">
+        <h3>Piantina sala</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Trascina i tavoli per posizionarli. La disposizione si vede su tutti i dispositivi.
+        </p>
+        <div class="piantina-card" id="cfgPiantinaBox"></div>
+        </div>
+      </div>
+
+      <div class="cfg-page" data-cfg-page="orari" data-title="Orari e prenotazioni" hidden>
+        <div id="cfgFullAdminSection">
+        <div class="config-section">
+        <h3>Orari</h3>
+        <div class="config-row"><label>Pranzo dalle</label><input type="time" class="config-time-input" id="cfgLunchStart"></div>
+        <div class="config-row"><label>Pranzo alle</label><input type="time" class="config-time-input" id="cfgLunchEnd"></div>
+        <div class="config-row"><label>Cena dalle</label><input type="time" class="config-time-input" id="cfgDinnerStart"></div>
+        <div class="config-row"><label>Cena alle</label><input type="time" class="config-time-input" id="cfgDinnerEnd"></div>
+        </div>
+        <div class="config-section">
+        <h3>Slot e limiti</h3>
+        <div class="config-row"><label>Durata slot (min)</label><input type="number" min="5" step="5" class="config-number-input" id="cfgSlotDuration"></div>
+        <div class="config-row"><label>Max prenotazioni per slot</label><input type="number" min="1" class="config-number-input" id="cfgMaxPerSlot"></div>
+        </div>
+        </div>
+      </div>
+
+      <div class="cfg-page" data-cfg-page="squadra" data-title="Squadra e accessi" hidden>
+        <!-- Nomi staff per il tablet condiviso (solo admin) -->
+        <div class="config-section" id="cfgStaffNamesSection" style="display:none">
+        <h3>Nomi staff (tablet condiviso)</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Elenco di nomi tra cui scegliere quando si usa l'accesso Staff condiviso (es. il tablet d'ingresso).
+        </p>
+        <div id="cfgStaffNamesList"></div>
+        <button class="zone-add-btn" id="cfgAddStaffNameBtn" type="button">＋ Aggiungi nome</button>
+        </div>
+
+        <!-- PIN amministratore — solo Luca/Davy, danno accesso admin pieno -->
+        <div class="config-section fulladmin-only" id="cfgAdminPinsSection" style="display:none">
+        <h3>👑 Il tuo PIN (accesso admin pieno)</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Il tuo PIN o password vero e proprio. È salvato cifrato sul server: qui non si può rileggere, solo sostituire scrivendone uno nuovo. Funziona sia per accedere normalmente sia per sbloccare le sezioni riservate da un altro dispositivo. Cambiandolo, quello precedente smette di funzionare.
+        </p>
+        <div id="cfgAdminPinsList"></div>
+        <button class="zone-add-btn" id="cfgAddAdminPinBtn" type="button">＋ Aggiungi PIN amministratore</button>
+        </div>
+
+        <!-- PIN dipendenti — visibile e modificabile SOLO da Luca/Davy -->
+        <div class="config-section fulladmin-only" id="cfgEmployeePinsSection" style="display:none">
+        <h3>🔑 PIN dipendenti</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Un PIN o password personale per ogni dipendente — chi entra col proprio viene riconosciuto subito, senza dover scegliere "chi sei". Puoi cambiarlo in ogni momento (anche quelli storici, es. Andrea/Ivan) — visibile e modificabile solo da qui.
+        </p>
+        <div id="cfgEmployeePinsList"></div>
+        <button class="zone-add-btn" id="cfgAddEmployeePinBtn" type="button">＋ Aggiungi dipendente</button>
+        </div>
+
+        <!-- PIN cuochi — un profilo per cuoco (nome + PIN), come i
+        dipendenti sopra: non c'è più una password condivisa dello
+        chef, ognuno entra col proprio — visibile e modificabile
+        SOLO da Luca/Davy -->
+        <div class="config-section fulladmin-only" id="cfgChefPinsSection" style="display:none">
+        <h3>🍳 PIN cuochi</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Un profilo per ogni cuoco — nome e PIN personale, sola lettura più gestione dei menu del giorno. Niente più password unica condivisa: senza un profilo qui, un cuoco non può entrare.
+        </p>
+        <div id="cfgChefPinsList"></div>
+        <button class="zone-add-btn" id="cfgAddChefPinBtn" type="button">＋ Aggiungi cuoco</button>
+        </div>
+
+        <!-- Password condivisa tablet d'ingresso — visibile e modificabile SOLO da Luca/Davy -->
+        <div class="config-section fulladmin-only" id="cfgSharedPasswordSection" style="display:none">
+        <h3>📱 Password condivisa (tablet d'ingresso)</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Usata da chiunque acceda dal tablet condiviso in sala, chi entra sceglie poi "chi sei". A differenza dei PIN personali sopra, questa non identifica una persona precisa — cambiala se qualcuno che la conosceva non lavora più con voi.
+        </p>
+        <input type="text" class="text-input" id="cfgSharedPasswordInput" placeholder="Nuova password condivisa" autocomplete="off">
+        <button class="zone-add-btn" id="cfgSaveSharedPasswordBtn" type="button" style="margin-top:8px">Salva nuova password</button>
+        </div>
+
+        <!-- Sicurezza accessi — reset totale e codice tablet, solo Luca/Davy -->
+        <div class="config-section fulladmin-only" id="cfgSecuritySection" style="display:none">
+        <h3>🚨 Sicurezza accessi</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Disconnette ISTANTANEAMENTE chiunque sia collegato in questo momento, qualunque profilo stia usando — anche uno ormai eliminato. Tutti dovranno rifare il login da zero, te compreso.
+        </p>
+        <button class="btn-danger" id="cfgKickEveryoneBtn" type="button" style="width:100%">🚨 Disconnetti tutti adesso</button>
+        <label class="field-label" style="margin-top:16px;display:block">Codice di sblocco modifiche per il tablet d'ingresso</label>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin:4px 0">
+        Proposte del giorno, menu operai e mezza pensione sono in sola lettura per chi non ha un profilo admin o chef. Con questo codice, il tablet condiviso in sala può sbloccarli temporaneamente.
+        </p>
+        <input type="text" class="text-input" id="cfgTabletEditCodeInput" placeholder="Non ancora impostato" autocomplete="off" style="margin-top:4px">
+        </div>
+      </div>
+
+      <div class="cfg-page" data-cfg-page="notifiche" data-title="Notifiche" hidden>
+        <!-- Notifiche push — visibile a chi può modificare (admin/staff) -->
+        <div class="config-section admin-only" id="cfgPushSection" style="display:none">
+        <h3>🔔 Notifiche push</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px" id="cfgPushDesc">
+        Attivale su questo dispositivo per ricevere un avviso anche ad app chiusa — es. una prenotazione con una preparazione speciale, o una decisione dello chef su un piatto del giorno.
+        </p>
+        <button class="zone-add-btn" id="cfgPushToggleBtn" type="button">🔔 Attiva notifiche su questo dispositivo</button>
+        </div>
+      </div>
+
+      <div class="cfg-page" data-cfg-page="account" data-title="Il mio account" hidden>
+        <div class="config-section">
+        <h3>Account</h3>
+        <div class="config-row">
+        <label>Ruolo attivo</label>
+        <span id="cfgRole" style="font-weight:700;color:var(--color-primary)"></span>
+        </div>
+        <div class="config-row hidden" id="cfgOperatorRow">
+        <label>Operatore attuale</label>
+        <span id="cfgOperatorName" style="font-weight:700"></span>
+        </div>
+        <button class="save-btn hidden" id="cfgSwitchOperatorBtn" style="background:var(--color-surface-alt);color:var(--color-ink);height:44px;font-size:14px;margin-top:8px">
+        🔄 Cambia operatore
+        </button>
+        <div class="config-row hidden" id="cfgDeviceRow">
+        <label>Dispositivo</label>
+        <span id="cfgDeviceName" style="font-weight:700"></span>
+        </div>
+        <button class="save-btn hidden" id="cfgEditDeviceBtn" style="background:var(--color-surface-alt);color:var(--color-ink);height:44px;font-size:14px;margin-top:8px">
+        📱 Modifica nome dispositivo
+        </button>
+        <button class="save-btn" id="logoutBtn" style="background:var(--color-surface-alt);color:var(--color-ink);height:48px;font-size:14px;margin-top:8px">
+        Esci (cambia account)
+        </button>
+        </div>
+      </div>
+
+      <!-- Sito internet e Statistiche si aprono dalle voci dell'elenco: i
+           pulsanti di sempre restano qui, nascosti, con i loro controlli -->
+      <div hidden>
+        <div id="cfgSitoCategory" style="display:none">
+        <div class="config-section" id="cfgSitoSection">
+        <h3>Sito internet</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Avviso in evidenza, apertura e orari, foto e nomi dei piatti, foto del locale e menù di Canva: le modifiche compaiono sul sito in pochi secondi.
+        </p>
+        <button class="save-btn" id="cfgOpenSitoBtn" style="height:48px;font-size:15px">🌐 Gestisci il sito</button>
+        </div>
+        </div>
+        <!-- Statistiche (solo admin) -->
+        <div class="config-section" id="cfgStatsSection" style="display:none">
+        <h3>Statistiche</h3>
+        <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+        Coperti, no-show, orari di punta, clienti abituali e altro.
+        </p>
+        <button class="save-btn" id="cfgOpenStatsBtn" style="height:48px;font-size:15px">
+        📊 Apri statistiche
+        </button>
+        </div>
+      </div>
 
       <div class="config-save-confirm" id="cfgSaveConfirm">✓ Salvato</div>
 
@@ -1229,6 +1215,43 @@
 
   <!-- ===================== BUONI REGALO ===================== -->
   <!-- Richieste di prenotazione dal sito (js/richieste.js) -->
+  <!-- ===================== SITO INTERNET (js/sito-admin.js, solo admin) ===================== -->
+  <section class="screen" id="screen-sito">
+    <div class="topbar">
+      <button class="icon-btn" id="sitoBackBtn" title="Indietro" aria-label="Indietro">‹</button>
+      <h1>Sito internet</h1>
+    </div>
+    <div id="sitoContent"></div>
+    <div hidden id="sitoParking">
+          <!-- Menù sul QR code — pulsanti sulla pagina pubblica (lou-tchappe.netlify.app) -->
+          <div class="config-section admin-only" id="cfgMenuLinksSection" style="display:none">
+            <h3>📱 Menù sul QR code</h3>
+            <p style="font-size:12px;color:var(--color-ink-soft);margin-bottom:12px">
+              I riquadri che i clienti vedono sulla pagina del QR, accanto alle proposte del giorno e alla carta dei vini (es. "Menu completo", "Menu di Capodanno"). Incolla il link di Canva: quando modifichi il menù su Canva, i clienti vedono subito la versione nuova. Un menù con le date (es. Capodanno) compare e sparisce da solo, e nel frattempo è in evidenza in alto.
+            </p>
+            <div id="cfgMenuLinksList"></div>
+            <div class="closure-form">
+              <input type="text" class="text-input" id="cfgMenuLinkTitle" placeholder="Nome del pulsante (es. Menu completo)" autocomplete="off" maxlength="60">
+              <input type="url" class="text-input" id="cfgMenuLinkUrl" placeholder="Link di Canva (https://…)" style="margin-top:8px" autocomplete="off" inputmode="url">
+              <div style="display:flex;gap:8px;margin-top:8px">
+                <input type="date" class="text-input" id="cfgMenuLinkStart" aria-label="Visibile dal (facoltativo)">
+                <input type="date" class="text-input" id="cfgMenuLinkEnd" aria-label="Visibile fino al (facoltativo)">
+              </div>
+              <p style="font-size:12px;color:var(--color-ink-soft);margin:4px 0 0">Date facoltative: lasciale vuote per un menù sempre visibile.</p>
+              <details style="margin-top:8px">
+                <summary style="font-size:13px;cursor:pointer">🌍 Versione in inglese e francese (facoltativa)</summary>
+                <p style="font-size:12px;color:var(--color-ink-soft);margin:8px 0 0">Chi sceglie l'inglese o il francese sulla pagina vede questo nome e apre questo menù. Lasciati vuoti, vede quelli italiani.</p>
+                <input type="text" class="text-input" id="cfgMenuLinkTitleEn" placeholder="🇬🇧 Nome in inglese (es. Full menu)" style="margin-top:8px" autocomplete="off" maxlength="60">
+                <input type="url" class="text-input" id="cfgMenuLinkUrlEn" placeholder="🇬🇧 Link di Canva del menù in inglese" style="margin-top:8px" autocomplete="off" inputmode="url">
+                <input type="text" class="text-input" id="cfgMenuLinkTitleFr" placeholder="🇫🇷 Nome in francese (es. Menu complet)" style="margin-top:12px" autocomplete="off" maxlength="60">
+                <input type="url" class="text-input" id="cfgMenuLinkUrlFr" placeholder="🇫🇷 Link di Canva del menù in francese" style="margin-top:8px" autocomplete="off" inputmode="url">
+              </details>
+              <button class="zone-add-btn" id="cfgAddMenuLinkBtn" type="button" style="margin-top:8px">＋ Aggiungi menù</button>
+            </div>
+          </div>
+    </div>
+  </section>
+
   <section class="screen" id="screen-richieste">
     <div class="topbar">
       <h1>Richieste dal sito</h1>
@@ -1429,10 +1452,10 @@
 <script src="js/piantina.js?v=1795700000"></script>
 <script src="js/stats.js?v=1795700000"></script>
 <script src="js/ods.js?v=1795700000"></script>
-<script src="js/ui.js?v=1795970000"></script>
-<script src="js/richieste.js?v=1795969000"></script>
+<script src="js/ui.js?v=1796005000"></script>
+<script src="js/richieste.js?v=1796002000"></script>
 <script src="js/piatti.js?v=1795955000"></script>
-<script src="js/app.js?v=1795970000"></script>
+<script src="js/app.js?v=1796004000"></script>
 <script src="js/modern.js?v=1795700000"></script>
 <script src="js/chef.js?v=1795700000"></script>
 </body>

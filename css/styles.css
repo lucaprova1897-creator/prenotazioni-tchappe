@@ -6856,3 +6856,19 @@ textarea.ps-input { resize: vertical; min-height: 60px; }
   cursor: not-allowed;
   box-shadow: none;
 }
+
+/* ===== Impostazioni: elenco di voci (dicembre 2026) ===== */
+.cfg-home { display: flex; flex-direction: column; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 16px; overflow: hidden; margin-bottom: 16px; }
+.cfg-home[hidden], .cfg-page[hidden], .cfg-row[hidden] { display: none !important; }
+.cfg-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 12px 14px; border: 0; border-top: 1px solid var(--color-border); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cfg-home > .cfg-row { border-top: 0; }
+.cfg-home > .cfg-row:not([hidden]) ~ .cfg-row { border-top: 1px solid var(--color-border); }
+.cfg-row:hover { background: var(--color-surface-alt); }
+.cfg-row:active { background: var(--color-surface-alt); }
+.cfg-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--color-surface-alt); font-size: 20px; }
+.cfg-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cfg-txt b { font-size: 16px; font-weight: 650; }
+.cfg-txt small { font-size: 13px; color: var(--color-ink-soft); line-height: 1.3; }
+.cfg-chev { flex: none; font-size: 22px; color: var(--color-ink-soft); }
+.cfg-page-note { font-size: 13px; color: var(--color-ink-soft); margin: 0 2px 12px; }
+#cfgBackBtn.hidden { display: none; }

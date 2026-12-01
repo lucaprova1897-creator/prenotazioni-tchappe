@@ -58,7 +58,7 @@ const UI = {
 
   showScreen(screenName) {
     // Schermate riservate all'admin pieno: chi non ne ha diritto torna in Home
-    if ((screenName === 'stats' || screenName === 'projects') && !DB.isFullAdmin()) {
+    if ((screenName === 'stats' || screenName === 'projects' || screenName === 'sito') && !DB.isFullAdmin()) {
       screenName = 'dashboard';
     }
     // Amministratore passato alla vista cucina: ogni "torna alla Home/
@@ -79,10 +79,16 @@ const UI = {
     document.querySelectorAll('.nav-item').forEach((el) => {
       el.classList.toggle('active', el.dataset.screen === screenName);
     });
+    const prevScreen = this.state.currentScreen;
     this.state.currentScreen = screenName;
     if (screenName === 'dashboard') { this.renderDashboard(); if (typeof ODS !== 'undefined') ODS.updateTrigger(); }
     if (screenName === 'list') this.renderList();
-    if (screenName === 'config') this.renderConfig();
+    if (screenName === 'config') {
+      // arrivando da un'altra schermata si riparte dall'elenco delle voci
+      if (prevScreen !== 'config' && this.cfgHome) this.cfgHome();
+      this.renderConfig();
+      this.cfgRefreshRows && this.cfgRefreshRows();
+    }
     if (screenName === 'search') document.getElementById('searchInput').focus();
     if (screenName === 'preview') this.renderPreview();
     if (screenName === 'readonly') this.renderReadOnlyView();
@@ -95,6 +101,17 @@ const UI = {
     if (screenName === 'piatti' && this.renderSpecialsScreen) this.renderSpecialsScreen();
     if (screenName === 'projects') this.renderProjects();
     if (screenName === 'ods' && typeof ODS !== 'undefined') ODS.render();
+    // Sito internet: il codice si scarica solo la prima volta che si apre
+    if (screenName === 'sito') {
+      if (window.SitoAdmin) SitoAdmin.render();
+      else {
+        const sc = document.createElement('script');
+        sc.src = 'js/sito-admin.js?v=1796005000';
+        sc.onload = () => SitoAdmin.render();
+        sc.onerror = () => this.toast('Sezione non disponibile: controlla la connessione', 'warning');
+        document.head.appendChild(sc);
+      }
+    }
   },
 
   /**
@@ -5797,7 +5814,58 @@ const UI = {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') attempt(); });
   },
 
+  // ===== Impostazioni: elenco di voci, ognuna apre la sua pagina (dicembre 2026) =====
+  cfgHome() {
+    const home = document.getElementById('cfgHome');
+    if (!home) return;
+    home.hidden = false;
+    document.querySelectorAll('#screen-config .cfg-page').forEach(p => { p.hidden = true; });
+    document.getElementById('cfgTitle').textContent = 'Impostazioni';
+    document.getElementById('cfgBackBtn').classList.add('hidden');
+    const locked = document.getElementById('cfgAdminLockedCard');
+    if (locked) locked.style.display = '';
+    this.state.cfgPage = null;
+    this.cfgRefreshRows();
+  },
+  cfgOpen(name) {
+    // Sito e Statistiche hanno la loro schermata (con il controllo PIN di sempre)
+    if (name === 'sito') { document.getElementById('cfgOpenSitoBtn')?.click(); return; }
+    if (name === 'stats') { document.getElementById('cfgOpenStatsBtn')?.click(); return; }
+    const page = document.querySelector('#screen-config .cfg-page[data-cfg-page="' + name + '"]');
+    if (!page) return;
+    document.getElementById('cfgHome').hidden = true;
+    document.querySelectorAll('#screen-config .cfg-page').forEach(p => { p.hidden = p !== page; });
+    document.getElementById('cfgTitle').textContent = page.dataset.title || 'Impostazioni';
+    document.getElementById('cfgBackBtn').classList.remove('hidden');
+    const locked = document.getElementById('cfgAdminLockedCard');
+    if (locked) locked.style.display = 'none';
+    this.state.cfgPage = name;
+    window.scrollTo(0, 0);
+    const sc = document.querySelector('#screen-config .config-content');
+    if (sc) sc.scrollTop = 0;
+  },
+  // Mostra solo le voci che chi è collegato può usare: una pagina compare se
+  // almeno una delle sue sezioni è visibile (le regole restano quelle delle sezioni)
+  cfgRefreshRows() {
+    const visibile = (el) => el && el.style.display !== 'none' && !el.classList.contains('hidden');
+    document.querySelectorAll('#cfgHome .cfg-row').forEach(row => {
+      const k = row.dataset.cfg;
+      let ok;
+      if (k === 'sito' || k === 'stats') ok = DB.isFullAdmin();
+      else if (k === 'account') ok = true;
+      else {
+        const page = document.querySelector('#screen-config .cfg-page[data-cfg-page="' + k + '"]');
+        // una sezione conta se né lei né i contenitori che la racchiudono sono nascosti
+        const sezioneVisibile = (sez) => { for (let el = sez; el && el !== page; el = el.parentElement) { if (!visibile(el)) return false; } return true; };
+        ok = !!page && Array.from(page.querySelectorAll('.config-section')).some(sezioneVisibile);
+      }
+      row.hidden = !ok;
+    });
+  },
+
   renderConfig() {
+    // finito il giro (anche dopo uno sblocco col PIN) l'elenco mostra le voci giuste
+    setTimeout(() => this.cfgRefreshRows && this.cfgRefreshRows(), 0);
     const cfg = Config.load();
 
     // Scheda "sezione riservata" — visibile solo a chi non ha ancora
@@ -5808,6 +5876,8 @@ const UI = {
     // Sezioni strutturali (Tavoli/Orari/Slot/Doppio turno): solo admin pieno
     const fullAdminSection = document.getElementById('cfgFullAdminSection');
     if (fullAdminSection) fullAdminSection.style.display = DB.isFullAdmin() ? '' : 'none';
+    const fullAdminTavoli = document.getElementById('cfgFullAdminTavoli');
+    if (fullAdminTavoli) fullAdminTavoli.style.display = DB.isFullAdmin() ? '' : 'none';
 
     // Mostra editor zone+tavoli solo per admin pieno
     const ztSection = document.getElementById('cfgZoneTavoliSection');
@@ -5829,6 +5899,9 @@ const UI = {
     // Statistiche: solo admin pieno
     const statsSection = document.getElementById('cfgStatsSection');
     if (statsSection) statsSection.style.display = DB.isFullAdmin() ? '' : 'none';
+    // Sito internet: solo admin pieno
+    const sitoCat = document.getElementById('cfgSitoCategory');
+    if (sitoCat) sitoCat.style.display = DB.isFullAdmin() ? '' : 'none';
 
     // Nomi staff per l'accesso condiviso: solo admin pieno
     const staffNamesSection = document.getElementById('cfgStaffNamesSection');

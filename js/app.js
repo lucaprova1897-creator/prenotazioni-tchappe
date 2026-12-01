@@ -688,6 +688,20 @@ function bindConfig() {
     UI.promptStrictAdminPin('Apri statistiche', () => UI.showScreen('stats'));
   });
 
+  // Impostazioni: voci dell'elenco e tasto indietro
+  document.getElementById('cfgHome')?.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-cfg]');
+    if (row) UI.cfgOpen(row.dataset.cfg);
+  });
+  document.getElementById('cfgBackBtn')?.addEventListener('click', () => UI.cfgHome());
+
+  // Sito internet: stessa regola delle statistiche, solo amministratori
+  document.getElementById('cfgOpenSitoBtn')?.addEventListener('click', () => {
+    if (DB.isFullAdmin()) { UI.showScreen('sito'); return; }
+    UI.promptStrictAdminPin('Gestisci il sito', () => UI.showScreen('sito'));
+  });
+  document.getElementById('sitoBackBtn')?.addEventListener('click', () => UI.showScreen('config'));
+
   document.getElementById('cfgSwitchOperatorBtn')?.addEventListener('click', () => UI.openOperatorPicker(false));
 
   document.getElementById('cfgEditDeviceBtn')?.addEventListener('click', () => UI.openDeviceLabelPicker(false));
