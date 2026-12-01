@@ -43,15 +43,52 @@ const SitoAdmin = {
     { img: 'cantina-800.jpg', nome: 'Foto piccola' },
   ],
 
+  // Tutte le foto del sito: pagina → sezione → posti, nello stesso ordine
+  // della pagina. "grande" = foto grande o di sfondo (si carica più definita).
+  PAGINE: [
+    { nome: 'Prima pagina', sez: [
+      { nome: 'Foto grande in apertura', grande: true, slot: [['apertura', 'Foto grande', 'lillaz-cascata-ghiaccio-1200.webp']] },
+      { nome: 'La valle di Cogne (piantina)' },
+      { nome: 'Tre riquadri', slot: [['riquadro-1', 'Riquadro “Ristorante e menu”', 'sala-800.jpg'], ['riquadro-2', 'Riquadro “Prenota un tavolo”', 'finestra-800.jpg'], ['riquadro-3', 'Riquadro “Dove siamo e navetta”', 'cascate-800.jpg']] },
+    ] },
+    { nome: 'Ristorante e menu', sez: [
+      { nome: 'La nostra storia', slot: [['storia-1', 'Foto della storia', 'storico-800.jpg']] },
+      { nome: 'La nostra cucina (tre schede)', slot: [['cucina-1', '“Fatto in casa”', 'gnocchi-800.jpg'], ['cucina-2', '“Chilometro zero”', 'tagliere-800.jpg'], ['cucina-3', '“Le ricette di Cogne”', 'zuppa-800.jpg']] },
+      { nome: 'Il menu (Canva e carta dei vini)' },
+      { nome: 'Dalla nostra cucina (piatti)', piatti: true, slot: [] },
+      { nome: 'Il locale', locale: true, slot: [] },
+    ] },
+    { nome: 'Prenota un tavolo', sez: [
+      { nome: 'Foto di sfondo dietro il modulo', grande: true, slot: [['prenota-sfondo', 'Sfondo', 'cascata-lillaz-1080.webp']] },
+      { nome: 'Modulo di prenotazione' },
+    ] },
+    { nome: 'Dove siamo e navetta', sez: [
+      { nome: 'Dove siamo (foto di sfondo)', grande: true, slot: [['dove-sfondo', 'Sfondo', 'cascate-1600.jpg']] },
+      { nome: 'Navetta gratuita', slot: [['navetta', 'La famiglia Gérard', 'persone-800.jpg']] },
+      { nome: 'Intorno a noi', wikimedia: true, slot: [['intorno-1', 'La pozza', 'lillaz-pozza-1200.webp'], ['intorno-2', 'Cascate ghiacciate', 'lillaz-cascata-ghiaccio-1200.webp'], ['intorno-3', 'Scalatore sul ghiaccio', 'lillaz-scalatore-1200.webp'], ['intorno-4', 'Gola innevata', 'lillaz-gola-inverno-1200.webp'], ['intorno-5', 'Lillaz d’estate', 'lillaz-villaggio-estate-1200.webp'], ['intorno-6', 'Lillaz d’inverno', 'lillaz-villaggio-inverno-1200.webp']] },
+    ] },
+  ],
+  // dove sta la foto k: { pagina, sezione, indice (0…), voce [k, nome, foto] }
+  trova(k) {
+    for (const p of this.PAGINE) for (const z of p.sez) {
+      const i = (z.slot || []).findIndex(x => x[0] === k);
+      if (i >= 0) return { pagina: p, sezione: z, i, voce: z.slot[i] };
+    }
+    return null;
+  },
+
   esc(s) { return UI.escapeHTML(s == null ? '' : String(s)); },
+  catalogo() {
+    const r = this.PAGINE[1].sez;
+    r.find(z => z.locale).slot = this.LOCALE.map((p, i) => ['locale-' + (i + 1), p.nome, p.img, p.forma]);
+    r.find(z => z.piatti).slot = this.PIATTI.map((p, i) => ['piatto-' + (i + 1), p.it, p.img]);
+  },
   slot(k) { return (this.dati.foto && this.dati.foto[k]) || {}; },
   fotoAttuale(k) {
     const s = this.slot(k);
     if (s.url) return s.url;
-    if (k === 'apertura') return this.SITO + 'lillaz-cascata-ghiaccio-1200.webp';
-    const [tipo, n] = k.split('-');
-    const def = (tipo === 'piatto' ? this.PIATTI : this.LOCALE)[Number(n) - 1];
-    return def ? this.SITO + def.img : '';
+    const t = this.trova(k);
+    return t ? this.SITO + t.voce[2] : '';
   },
   didascalia(k, l) {
     const s = this.slot(k);
@@ -199,13 +236,16 @@ const SitoAdmin = {
   /* ----------------- Chiusure del gestionale → avviso ----------------- */
   // Stessa frase che scrive il sito (js/contenuti.js), qui in italiano per l'anteprima
   fraseChiusura(c, oggi) {
-    const giorno = (iso, nome) => new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', nome ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long' });
+    const primo = (t) => t.replace(/(^|\s)1(?=\s|$)/, '$11°'); // "1° novembre"
+    const giorno = (iso, nome) => primo(new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', nome ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long' }));
     const dopo = (iso) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); };
     const srv = { lunch: ' a pranzo', dinner: ' a cena' }[c.servizio] || '';
     const g = giorno(c.dal, true);
-    if (c.dal === c.al) return c.dal <= oggi ? 'Oggi siamo chiusi' + srv + '.' : g.charAt(0).toUpperCase() + g.slice(1) + ' siamo chiusi' + srv + '.';
-    if (c.dal <= oggi) return 'Siamo chiusi' + srv + ' fino al ' + giorno(c.al) + (srv ? '.' : ': riapriamo ' + giorno(dopo(c.al), true) + '.');
-    return 'Siamo chiusi' + srv + ' dal ' + giorno(c.dal) + ' al ' + giorno(c.al) + '.';
+    // un giorno solo = giorno di riposo; un periodo = sempre "dal … al …" + riapertura
+    if (c.dal === c.al) return (c.dal === oggi ? 'Oggi' : g.charAt(0).toUpperCase() + g.slice(1)) + ' siamo chiusi' + (srv || ' per il giorno di riposo') + '.';
+    const dal = c.dal.slice(0, 7) === c.al.slice(0, 7) ? primo(String(Number(c.dal.slice(8, 10)))) : giorno(c.dal);
+    const elide = (p, x) => /^(8|11)(?![0-9])/.test(x) ? p + 'll’' + x : p + 'l ' + x; // dall'8, all'11
+    return 'Siamo chiusi' + srv + ' ' + elide('da', dal) + ' ' + elide('a', giorno(c.al)) + (srv ? '.' : ': riapriamo ' + giorno(dopo(c.al), true) + '.');
   },
   htmlChiusure() {
     const auto = this.dati.chiusureAuto || {}, attivo = auto.attivo !== false, giorni = auto.giorni || 21;
@@ -255,22 +295,24 @@ const SitoAdmin = {
 
   /* ------------------------------- Foto ------------------------------- */
   htmlFoto() {
-    const tile = (k, titolo) => {
+    this.catalogo();
+    const tile = (k, titolo, grande) => {
       const s = this.slot(k);
-      return '<button type="button" class="sa-tile" data-k="' + k + '">' +
+      return '<button type="button" class="sa-tile' + (grande ? ' sa-tile-big' : '') + '" data-k="' + k + '">' +
         '<img src="' + this.esc(this.fotoAttuale(k)) + '" alt="" loading="lazy">' +
         '<span class="sa-tile-n">' + this.esc(titolo) + '</span>' +
         (s.url || s.didascalia ? '<span class="sa-tile-mod">cambiata</span>' : '') + '</button>';
     };
-    return '<div class="config-section sa-card"><h3>🖼️ Foto d’apertura</h3>' +
-      '<p class="sa-help">La foto grande in alto nella prima pagina del sito: è la prima cosa che vede chi arriva. Meglio una foto orizzontale e luminosa.</p>' +
-      '<div class="sa-grid sa-grid-1">' + tile('apertura', 'Prima pagina · foto grande') + '</div></div>' +
-      '<div class="config-section sa-card"><h3>🍽️ Foto dei piatti</h3>' +
-      '<p class="sa-help">Pagina "Ristorante e menu", sezione "Dalla nostra cucina": 9 piatti, ognuno con il suo nome sotto. Tocca un piatto per cambiare foto o nome.</p>' +
-      '<div class="sa-grid sa-grid-3">' + this.PIATTI.map((p, i) => tile('piatto-' + (i + 1), (i + 1) + '. ' + this.didascalia('piatto-' + (i + 1), 'it'))).join('') + '</div></div>' +
-      '<div class="config-section sa-card"><h3>🏡 Foto del locale</h3>' +
-      '<p class="sa-help">Pagina "Ristorante e menu", sezione "Il locale": 6 foto senza scritte. Tocca una foto per cambiarla.</p>' +
-      '<div class="sa-grid sa-grid-3">' + this.LOCALE.map((p, i) => tile('locale-' + (i + 1), (i + 1) + '. ' + p.nome)).join('') + '</div></div>';
+    return '<div class="config-section sa-card"><h3>🖼️ Foto del sito</h3>' +
+      '<p class="sa-help">Tutte le foto del sito, pagina per pagina, nello stesso ordine in cui compaiono. Tocca una foto: vedi esattamente dove si trova e puoi sostituirla (e, per i piatti, cambiare il nome).</p>' +
+      this.PAGINE.map(p => '<div class="sa-pagina"><h4>📄 ' + this.esc(p.nome) + '</h4>' +
+        p.sez.filter(z => z.slot && z.slot.length).map(z =>
+          '<p class="sa-sez">' + this.esc(z.nome) + '</p>' +
+          '<div class="sa-grid ' + (z.grande ? 'sa-grid-1' : 'sa-grid-3') + '">' +
+            z.slot.map((v, i) => tile(v[0], (z.slot.length > 1 ? (i + 1) + '. ' : '') + (z.piatti ? this.didascalia(v[0], 'it') : v[1]), z.grande)).join('') +
+          '</div>').join('') +
+        '</div>').join('') +
+      '</div>';
   },
   bindFoto() {
     document.querySelectorAll('#sitoContent .sa-tile').forEach(t => t.addEventListener('click', () => this.apriFoto(t.dataset.k)));
@@ -278,35 +320,36 @@ const SitoAdmin = {
 
   // Disegnino della pagina: dove sta la foto che si sta cambiando
   mappa(k) {
-    if (k === 'apertura') {
-      return '<div class="sa-mappa" aria-hidden="true"><div class="sa-m-top">Lou Tchappé · Prima pagina</div>' +
-        '<div class="sa-m-sez on sa-m-hero"><b>Foto grande</b><i class="on">★</i></div>' +
-        '<div class="sa-m-blk">La valle di Cogne</div><div class="sa-m-blk">Tre riquadri</div></div>';
-    }
-    const [tipo, n] = k.split('-'), num = Number(n);
-    const piatti = Array.from({ length: 9 }, (_, i) => '<i class="' + (tipo === 'piatto' && i + 1 === num ? 'on' : '') + '">' + (i + 1) + '</i>').join('');
-    const locale = this.LOCALE.map((p, i) => '<i class="' + (p.forma || '') + (tipo === 'locale' && i + 1 === num ? ' on' : '') + '">' + (i + 1) + '</i>').join('');
-    return '<div class="sa-mappa" aria-hidden="true">' +
-      '<div class="sa-m-top">Lou Tchappé · Ristorante e menu</div>' +
-      '<div class="sa-m-blk">La nostra storia</div>' +
-      '<div class="sa-m-sez' + (tipo === 'locale' ? ' on' : '') + '"><b>Il locale</b><div class="sa-m-loc">' + locale + '</div></div>' +
-      '<div class="sa-m-blk">Il menu</div>' +
-      '<div class="sa-m-sez' + (tipo === 'piatto' ? ' on' : '') + '"><b>Dalla nostra cucina</b><div class="sa-m-pia">' + piatti + '</div></div>' +
-      '</div>';
+    const t = this.trova(k);
+    if (!t) return '';
+    const blocchi = t.pagina.sez.map(z => {
+      const qui = z === t.sezione, n = (z.slot || []).length;
+      if (!qui) return '<div class="sa-m-blk">' + this.esc(z.nome) + '</div>';
+      const celle = z.slot.map((v, i) => '<i class="' + (v[3] || '') + (i === t.i ? ' on' : '') + '">' + (n > 1 ? i + 1 : '★') + '</i>').join('');
+      const griglia = z.locale ? 'sa-m-loc' : n === 1 ? 'sa-m-uno' : 'sa-m-pia';
+      return '<div class="sa-m-sez on"><b>' + this.esc(z.nome) + '</b><div class="' + griglia + '">' + celle + '</div></div>';
+    }).join('');
+    return '<div class="sa-mappa" aria-hidden="true"><div class="sa-m-top">Lou Tchappé · ' + this.esc(t.pagina.nome) + '</div>' + blocchi + '</div>';
   },
 
   apriFoto(k) {
     const piatto = k.startsWith('piatto'), num = k.split('-')[1];
     const s = this.slot(k);
     const apertura = k === 'apertura';
-    const titolo = apertura ? 'Foto d’apertura' : piatto ? 'Piatto ' + num + ' · ' + this.didascalia(k, 'it') : 'Foto del locale ' + num;
+    this.catalogo();
+    const t = this.trova(k) || { pagina: { nome: '' }, sezione: { nome: '', slot: [] }, i: 0, voce: [k, k] };
+    const grande = !!t.sezione.grande;
+    const titolo = piatto ? 'Piatto ' + num + ' · ' + this.didascalia(k, 'it') : (t.sezione.slot.length > 1 ? t.sezione.nome + ' · ' + (t.i + 1) + '. ' + t.voce[1] : t.sezione.nome);
+    const quanti = t.sezione.slot.length;
+    const dove = '📍 Dove si trova: pagina <b>' + this.esc(t.pagina.nome) + '</b> → sezione <b>' + this.esc(t.sezione.nome) + '</b>' +
+      (quanti > 1 ? ', foto ' + (t.i + 1) + ' di ' + quanti : '') + ' (evidenziata nel disegno).' +
+      (apertura ? ' Meglio una foto orizzontale: è la prima cosa che vede chi apre il sito.' : '') +
+      (t.sezione.wikimedia ? ' È una foto di Wikimedia con il nome del fotografo: se la sostituite con una vostra, il nome sparisce da solo.' : '');
     const ov = document.createElement('div');
     ov.className = 'sa-ov';
     ov.innerHTML = '<div class="sa-sheet" role="dialog" aria-modal="true" aria-label="' + this.esc(titolo) + '">' +
       '<div class="sa-sheet-head"><h3>' + this.esc(titolo) + '</h3><button type="button" class="sa-x" aria-label="Chiudi">✕</button></div>' +
-      (apertura
-        ? '<p class="sa-dove">📍 Dove si trova: <b>prima pagina</b>, la foto grande in alto (evidenziata). Nella versione "interattiva" del sito prende il posto della cascata animata.</p>'
-        : '<p class="sa-dove">📍 Dove si trova: pagina <b>Ristorante e menu</b> → <b>' + (piatto ? 'Dalla nostra cucina' : 'Il locale') + '</b>, posto ' + num + ' (evidenziato).</p>') +
+      '<p class="sa-dove">' + dove + '</p>' +
       '<div class="sa-sheet-body">' + this.mappa(k) +
         '<div class="sa-confronto"><figure><img id="saOra" src="' + this.esc(this.fotoAttuale(k)) + '" alt=""><figcaption>Adesso sul sito</figcaption></figure>' +
         '<figure id="saNuovaFig" hidden><img id="saNuova" alt=""><figcaption>Nuova (non ancora salvata)</figcaption></figure></div></div>' +
@@ -329,7 +372,7 @@ const SitoAdmin = {
       const f = file.files && file.files[0];
       if (!f) return;
       try {
-        nuova = await this.prepara(f, apertura ? 2200 : 1600);
+        nuova = await this.prepara(f, grande ? 2200 : 1600);
         ov.querySelector('#saNuova').src = URL.createObjectURL(nuova.blob);
         ov.querySelector('#saNuovaFig').hidden = false;
         ov.querySelector('#saScegli').textContent = '📷 Scegli un\'altra foto';
@@ -434,6 +477,12 @@ const SitoAdmin = {
       '.sa-azioni{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.sa-azioni .save-btn{flex:1;min-width:180px}.sa-azioni .zone-add-btn{flex:1;min-width:140px}',
       '.sa-grid{display:grid;gap:8px}.sa-grid-3{grid-template-columns:repeat(3,1fr)}.sa-grid-1{grid-template-columns:1fr}.sa-grid-1 .sa-tile img{aspect-ratio:16/9}',
       '.sa-m-hero i{height:46px}',
+      '.sa-pagina{margin-top:14px;padding-top:12px;border-top:1px solid var(--color-border,#e5e5e5)}.sa-pagina:first-of-type{border-top:0;margin-top:4px;padding-top:0}',
+      '.sa-pagina h4{margin:0 0 4px;font-size:15px}',
+      '.sa-sez{margin:12px 0 6px;font-size:12.5px;font-weight:700;color:var(--color-ink-soft);text-transform:uppercase;letter-spacing:.04em}',
+      '.sa-solo{font-weight:600;text-transform:none;letter-spacing:0;background:#FFF1D6;color:#8a5a00;border-radius:6px;padding:1px 6px;margin-left:4px}',
+      '.sa-tile-big img{aspect-ratio:16/7}',
+      '.sa-m-uno{display:grid}.sa-m-uno i{height:30px}',
       '.sa-auto{border-radius:12px;background:var(--color-surface-2,#f4f2ee);padding:12px 14px;margin:6px 0 4px}',
       '.sa-auto-head{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px}.sa-auto-head span{flex:1}',
       '.sa-auto p{margin:8px 0 0;font-size:13px}.sa-auto select{font:inherit;font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid var(--color-border,#ddd);background:#fff}',

@@ -106,7 +106,7 @@ const UI = {
       if (window.SitoAdmin) SitoAdmin.render();
       else {
         const sc = document.createElement('script');
-        sc.src = 'js/sito-admin.js?v=1796005000';
+        sc.src = 'js/sito-admin.js?v=1796008000';
         sc.onload = () => SitoAdmin.render();
         sc.onerror = () => this.toast('Sezione non disponibile: controlla la connessione', 'warning');
         document.head.appendChild(sc);
